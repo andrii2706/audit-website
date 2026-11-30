@@ -4,13 +4,14 @@ import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/bits';
 import CountUp from '@/components/CountUp';
 import ContactSection from '@/components/concept/ContactSection';
-import TextParas from '@/components/concept/TextParas';
+import TextParas, { paragraphs } from '@/components/concept/TextParas';
 import Glyph, { HeroArt } from '@/components/concept/Glyph';
 import LogoMarquee from '@/components/concept/LogoMarquee';
 import HomeHero from '@/components/concept/HomeHero';
-import { Arrow, FaqList, Label, MapCard, memberAnchor, PersonCard, PostCard, QuoteMark, ShieldMark, SvcCard, UpRight, num } from '@/components/concept/parts';
+import { Arrow, FaqList, Label, MapCard, memberAnchor, PersonCard, PostCard, ShieldMark, SvcCard, UpRight, num } from '@/components/concept/parts';
 import ScrollWords from '@/components/concept/ScrollWords';
 import Story from '@/components/concept/Story';
+import WhyReasons from '@/components/concept/WhyReasons';
 import { isLocale } from '@/i18n/config';
 import { plural, t } from '@/i18n/format';
 import { getDictionary } from '@/i18n/get-dictionary';
@@ -67,6 +68,11 @@ export default async function HomePage({ params }: Props) {
   const n1 = wordCount(home?.heroTitleStart), n2 = wordCount(home?.heroTitleAccent);
   const steps = home?.processSteps ?? [];
   const reasons = home?.reasons ?? [];
+  // «Why us» text: paragraphs go under the heading; the last one (it ends the text by introducing the list,
+  // e.g. «Чому нас обирають …:») is shown as the lead to the reasons.
+  const whyParas = paragraphs(home?.whyText);
+  const whyLead = whyParas.length > 1 ? whyParas[whyParas.length - 1] : null;
+  const whyBlocks = whyLead ? whyParas.slice(0, -1) : whyParas;
   const mapLabels = {
     title: t(dict.pages.mapTitle, { address: global?.address ?? '' }), heading: dict.pages.contactsMap, office: dict.pages.mapOffice,
     phone: dict.pages.mapPhone, email: dict.pages.mapEmail, hours: dict.footer.hours, open: dict.pages.mapOpen, route: dict.pages.mapRoute,
@@ -272,28 +278,13 @@ export default async function HomePage({ params }: Props) {
         </section>
       )}
 
-      {/* ——— Why us (dark pinned story) */}
+      {/* ——— Why us (dark box: text + reasons accordion) */}
       {reasons.length > 0 && (
         <section className="section why-sec" id="why" aria-labelledby="why-title">
           <div className="why-box">
             <div className="why-in">
               <Label dark>{c.why}</Label>
-              <TextParas text={home?.whyText} className="why-text" />
-              <Story
-                dark
-                aside={<h2 id="why-title" className="display why-title">{home?.whyTitle}</h2>}
-                items={reasons.map((r, i) => ({
-                  title: r.title,
-                  body: (
-                    <article className="reason">
-                      <QuoteMark />
-                      <h3 className="display reason-t">{r.title}</h3>
-                      {r.text && <p className="reason-p">{r.text}</p>}
-                      <span className="mono dim">{num(i)} / {String(reasons.length).padStart(2, '0')}</span>
-                    </article>
-                  ),
-                }))}
-              />
+              <WhyReasons title={home?.whyTitle} paras={whyBlocks} lead={whyLead} reasons={reasons} />
             </div>
           </div>
         </section>
