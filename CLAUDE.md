@@ -104,7 +104,7 @@ This is **Next.js 16**; APIs differ from older versions you may know. Bundled do
 
   Keep this structure: unknown URLs must return a real HTTP 404.
 - **Images:** use `components/FadeImage.tsx` inside a container with the `skeleton` class (shimmer, then fade and settle from a slight zoom).
-- **Loaders:** `Spinner.tsx`, `NavProgress.tsx` (top bar; dispatch `NAV_START_EVENT` for programmatic navigation). Pending buttons: `disabled` + `aria-busy` + spinner + text.
+- **Loaders:** `Spinner.tsx` (buttons); page loading = one pulsing ring (`LoaderOverlay.tsx`, design 30.11, the old top progress bar is gone): `NavProgress.tsx` shows it from the click on an internal link (or `NAV_START_EVENT` for programmatic navigation) and keeps it until the new route has committed and its `loading.tsx` (`PageLoader`, registered in `route-loading.ts`) has unmounted; meanwhile `<html data-nav-loading>` hides the route's own copy, so the ring never restarts. On a first load `PageLoader` shows itself. Pending buttons: `disabled` + `aria-busy` + spinner + text.
 
 ### i18n
 - Config: `web/src/i18n/config.ts`. UI strings: `web/src/i18n/dictionaries/{locale}.json` — **both files must have identical keys**; `uk.json` is the source of truth for the `Dictionary` type.

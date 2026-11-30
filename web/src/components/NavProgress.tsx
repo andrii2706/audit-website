@@ -1,27 +1,29 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import LoaderOverlay from './LoaderOverlay';
+import { routeLoaders, subscribeRouteLoaders } from './route-loading';
 
-/** Fire this to show the bar for programmatic navigations (e.g. the language switcher). */
+/** Fire this to show the loader for programmatic navigations (e.g. the language switcher). */
 export const NAV_START_EVENT = 'nav:start';
 
+/** Never keep the overlay longer than this if a navigation doesn't finish (error, cancelled). */
+const MAX_MS = 15000;
+
 /**
- * Thin progress bar at the top of the page during client-side navigation.
- * Starts on clicks on internal links (or NAV_START_EVENT), completes when the pathname changes.
+ * Loader during client-side navigation (design 30.11 — replaced the thin top progress bar): the same pulsing ring
+ * overlay as the route loading state. Starts on clicks on internal links (or NAV_START_EVENT) and stays until the new
+ * route has committed **and** its loading state (PageLoader) is gone, so there is one ring from click to page.
+ * While it is up, `<html data-nav-loading>` hides the route's own copy of the overlay.
  */
 export default function NavProgress({ label }: { label: string }) {
   const pathname = usePathname();
-  const [progress, setProgress] = useState<number | null>(null);
-  const timer = useRef<number | null>(null);
+  const [startedAt, setStartedAt] = useState<string | null>(null); // pathname the navigation started from
+  const loaders = useSyncExternalStore(subscribeRouteLoaders, routeLoaders, () => 0);
 
   useEffect(() => {
-    const start = () => {
-      if (timer.current) window.clearInterval(timer.current);
-      setProgress(8);
-      // Trickle towards 90% while waiting.
-      timer.current = window.setInterval(() => setProgress((p) => (p === null || p >= 100 ? p : p + (90 - p) * 0.12)), 200);
-    };
+    const start = () => setStartedAt(location.pathname);
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as HTMLElement).closest('a');
@@ -39,35 +41,29 @@ export default function NavProgress({ label }: { label: string }) {
     };
   }, []);
 
-  // Route committed → jump to 100% (state adjusted during render, no effect needed)…
-  const [prevPath, setPrevPath] = useState(pathname);
-  if (pathname !== prevPath) {
-    setPrevPath(pathname);
-    if (progress !== null) setProgress(100);
-  }
-  // …then stop trickling and fade out.
+  // Done once the route has changed and no loading state is mounted. Checked after the commit with the live count:
+  // a loading state mounting in the same commit as the new route registers in its layout effect, after this render.
   useEffect(() => {
-    if (progress !== 100) return;
-    if (timer.current) window.clearInterval(timer.current);
-    timer.current = null;
-    const t = window.setTimeout(() => setProgress(null), 350);
+    if (startedAt === null || pathname === startedAt || loaders > 0) return;
+    const t = window.setTimeout(() => {
+      if (routeLoaders() === 0) setStartedAt(null);
+    }, 0);
     return () => window.clearTimeout(t);
-  }, [progress]);
+  }, [pathname, startedAt, loaders]);
 
-  if (progress === null) return null;
-  return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(progress)}
-      className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3px]"
-    >
-      <div
-        className="h-full bg-accent shadow-[0_0_10px_var(--color-accent)] transition-[width,opacity] duration-300 ease-out"
-        style={{ width: `${progress}%`, opacity: progress >= 100 ? 0 : 1 }}
-      />
-    </div>
-  );
+  // Safety net for navigations that never finish.
+  useEffect(() => {
+    if (startedAt === null) return;
+    const t = window.setTimeout(() => setStartedAt(null), MAX_MS);
+    return () => window.clearTimeout(t);
+  }, [startedAt]);
+
+  const active = startedAt !== null;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (active) root.setAttribute('data-nav-loading', '');
+    else root.removeAttribute('data-nav-loading');
+  }, [active]);
+
+  return active ? <LoaderOverlay label={label} global /> : null;
 }

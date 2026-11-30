@@ -1,9 +1,10 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { ViewTransition } from 'react';
+import { useLayoutEffect, ViewTransition } from 'react';
 import { isLocale, type Locale } from '@/i18n/config';
-import './page-loader.css';
+import LoaderOverlay from './LoaderOverlay';
+import { routeLoaderMounted } from './route-loading';
 
 // loading.tsx files receive no params, so the text is picked from the URL on the client.
 const LABEL: Record<Locale, string> = {
@@ -12,21 +13,21 @@ const LABEL: Record<Locale, string> = {
 };
 
 /**
- * Route loading state (every `loading.tsx`): daisyUI «ring» loader on a full-screen overlay that covers the header and
- * the footer too and slightly blurs them (design 30.11). An in-flow spacer keeps the footer below, so the page behind
- * doesn't jump. Appears after a short delay, so fast loads never flash it, and fades out through a view transition
- * when the page arrives. Only daisyUI's `loading` component is compiled in (globals.css), nothing else from the library.
- * Rendered inside <main>, which has no transform/filter ancestors, so `position: fixed` covers the viewport.
+ * Route loading state (every `loading.tsx`): the full-screen ring overlay (LoaderOverlay) plus an in-flow spacer that
+ * keeps the footer below, so the page behind doesn't jump. During a client-side navigation NavProgress already shows
+ * the same overlay; this one then stays hidden (`:root[data-nav-loading]`) and only tells NavProgress it is mounted,
+ * so a single ring runs from the click to the finished page. On a first load (no navigation) it shows itself.
+ * Fades out through a view transition when the page arrives. Rendered inside <main>, which has no transform/filter
+ * ancestors, so `position: fixed` covers the viewport.
  */
 export default function PageLoader() {
   const { locale } = useParams<{ locale?: string }>();
+  // Layout effect: registered before NavProgress's passive effect checks whether loading is over.
+  useLayoutEffect(() => routeLoaderMounted(), []);
   return (
     <ViewTransition exit="loader-out" default="none">
       <div className="page-loader-space">
-        <div role="status" aria-live="polite" className="page-loader">
-          <span className="loading loading-ring loading-xl" aria-hidden="true" />
-          <span className="page-loader-text">{LABEL[locale && isLocale(locale) ? locale : 'uk']}</span>
-        </div>
+        <LoaderOverlay label={LABEL[locale && isLocale(locale) ? locale : 'uk']} />
       </div>
     </ViewTransition>
   );

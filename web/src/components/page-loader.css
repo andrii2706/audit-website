@@ -1,4 +1,4 @@
-/* Route loading state (PageLoader.tsx): full-screen overlay over header + footer with a light blur.
+/* Loading overlay (LoaderOverlay.tsx — PageLoader + NavProgress): full-screen, over header + footer, light blur.
    The ring itself is daisyUI's `loading loading-ring` (currentColor mask). */
 @layer components {
   /* Keeps the footer below the fold behind the overlay, so nothing jumps while loading. */
@@ -14,6 +14,8 @@
   }
   .page-loader-text { font-size: 14px; letter-spacing: .01em; color: var(--ink-2); }
   :root[data-theme="dark"] .page-loader { color: var(--lime); }
+  /* During a client-side navigation NavProgress shows the overlay; the route's own copy stays hidden. */
+  :root[data-nav-loading] .page-loader:not(.is-global) { display: none; }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .page-loader { background: color-mix(in srgb, var(--bg) 88%, transparent); }
   }
