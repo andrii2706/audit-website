@@ -68,7 +68,7 @@ The heading above the list is the service's **«Заголовок списку 
 
 ## Home page texts under the numbers and «Чому обирають нас?»
 
-**«Цифри: текст під ними»** and **«Чому нас обирають: текст»** are plain text: leave an empty line between paragraphs. In the «why» text the last paragraph is shown brighter — it introduces the list of reasons.
+**«Цифри: текст під ними»** and **«Чому нас обирають: текст»** are plain text: leave an empty line between paragraphs. In the «why» text the paragraphs are shown under the heading «Чому обирають нас?» on the left, and the **last** paragraph (it introduces the list, e.g. «Чому нас обирають приватні та державні клієнти, інвестори й кредитори:») closes that column. The reasons (Головна → «Переваги») are an accordion on the right on computers: the title is the row, the text opens on click (the first one is open). On phones and tablets they are a timeline with every text visible. A reason without text is shown with its title only.
 
 The client's texts come from the brief word for word, including its spelling; change them only on the client's instruction.
 
