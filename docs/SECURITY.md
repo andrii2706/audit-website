@@ -58,6 +58,12 @@ Checked on 2026-11-09 (production build + CMS + nginx config from `scripts/serve
 - `npm audit --omit=dev`: website 0 vulnerabilities. CMS: Strapi 5.61.0 with `nodemailer` and `zod` 4.x pinned to
   fixed versions — no critical; the remaining "high" entries are `zod` 3.x inside `koa-body`/`koa-session`, which only
   validate their own options at start-up (not visitor input). Re-check after each Strapi update.
+- Full `npm audit` (incl. dev tools), 30.11.2026: website 0. Vitest 3 → 4.1.12 (web + CMS) removed the two critical
+  advisories (tinypool / @vitest/mocker — test runner only). The CMS keeps moderate/high entries that all sit inside
+  Strapi 5.61.0 itself (`react-router` 6 of the admin UI, `minimatch`/`glob` in its CLI tools, `@hono/node-server`,
+  `zod` 3 above); `npm audit fix --force` would "fix" them by downgrading to Strapi 4, and Strapi 5.64.0 reports more
+  (12 high), so stay on 5.61.0 until a release clears them. Note: npm 10.9.x crashes (`reading 'edgesOut'`) when
+  re-resolving these lockfiles; `npm ci` is fine, for dependency changes use `npx npm@11.21.2 install`.
 
 ## Operating rules
 

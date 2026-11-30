@@ -1,4 +1,9 @@
 @import 'tailwindcss';
+/* daisyUI: only the `loading` component (PageLoader); no themes, no base styles, no other components. */
+@plugin 'daisyui' {
+  include: loading;
+  themes: false;
+}
 
 /* ——— Design tokens. Colours follow the active palette (variables in concept.css: B graphite, C warm), so every
    utility (bg-accent, text-muted, border-line…) changes with it. */
@@ -163,7 +168,7 @@
 ::view-transition-new(root) { animation: none; }
 ::view-transition-old(.page) { animation: 160ms var(--ease-out-quart) both page-out; }
 ::view-transition-new(.page) { animation: 520ms var(--ease-out-expo) 90ms both page-in; }
-::view-transition-old(.skeleton-out) { animation: 220ms var(--ease-out-quart) both page-out; }
+::view-transition-old(.loader-out) { animation: 220ms var(--ease-out-quart) both page-out; }
 ::view-transition-group(site-header),
 ::view-transition-group(action-bar) { animation: none; z-index: 100; }
 ::view-transition-old(site-header),

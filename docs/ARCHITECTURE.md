@@ -54,11 +54,11 @@ web/src/
 ├── proxy.ts                    Locale detection & redirect (cookie → Accept-Language → uk)
 ├── app/
 │   ├── [locale]/layout.tsx     Root layout: <html lang>, header/footer, JSON-LD, motion
-│   ├── [locale]/(home)/        Home page + its skeleton (route group, URL is /{locale})
+│   ├── [locale]/(home)/        Home page + its loading state (route group, URL is /{locale})
 │   ├── [locale]/services/…     (list)/ catalogue + [slug]/ detail (layout checks the slug → real 404; opengraph-image)
 │   ├── [locale]/news/…         (list)/ news feed, [slug]/ news item, rss.xml/ RSS 2.0 feed per language
 │   ├── [locale]/about|team|career|reports|audiences|blog|blog/[slug]|contacts
-│   ├── [locale]/**/loading.tsx Per-route skeletons mirroring each page layout
+│   ├── [locale]/**/loading.tsx Per-route loading state: <PageLoader> (daisyUI ring)
 │   ├── [locale]/not-found.tsx  Localized 404 ([...rest] catches unknown paths)
 │   ├── actions.ts              submitLead server action
 │   ├── api/revalidate/route.ts Cache invalidation webhook
@@ -107,7 +107,7 @@ web/src/
   - CSS entrance for the hero;
   - scroll reveal with pure-CSS scroll-driven animations (`data-reveal`, `data-stagger`), with no JS and no hydration impact;
   - top progress bar on navigation;
-  - a skeleton `loading.tsx` per route, plus image skeletons with fade-in (`FadeImage`);
+  - a `loading.tsx` per route with the daisyUI ring loader (`PageLoader`), plus image placeholders with fade-in (`FadeImage`);
   - a submit spinner, an animated success check and a shake on validation errors.
 
   Everything is off under `prefers-reduced-motion`, and content stays visible without JS.

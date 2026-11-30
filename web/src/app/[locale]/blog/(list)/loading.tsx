@@ -1,13 +1,6 @@
-import { SkGrid, SkHero, SkPage, SkPostCard } from '@/components/Skeletons';
-import { container } from '@/components/ui';
+import PageLoader from '@/components/PageLoader';
 
+/** Route loading state: daisyUI ring loader (see PageLoader). */
 export default function Loading() {
-  return (
-    <SkPage>
-      <SkHero />
-      <div className={`${container} pb-16 sm:pb-24`}>
-        <SkGrid count={6} card={SkPostCard} />
-      </div>
-    </SkPage>
-  );
+  return <PageLoader />;
 }

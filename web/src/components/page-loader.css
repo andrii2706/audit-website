@@ -1,0 +1,23 @@
+/* Route loading state (PageLoader.tsx): full-screen overlay over header + footer with a light blur.
+   The ring itself is daisyUI's `loading loading-ring` (currentColor mask). */
+@layer components {
+  /* Keeps the footer below the fold behind the overlay, so nothing jumps while loading. */
+  .page-loader-space { min-height: 60vh; min-height: 60svh; }
+  .page-loader {
+    position: fixed; inset: 0; z-index: 200;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--bg) 40%, transparent);
+    -webkit-backdrop-filter: blur(5px) saturate(.95);
+    backdrop-filter: blur(5px) saturate(.95);
+    animation: fade-in .3s var(--ease-out-quart) .15s both;
+  }
+  .page-loader-text { font-size: 14px; letter-spacing: .01em; color: var(--ink-2); }
+  :root[data-theme="dark"] .page-loader { color: var(--lime); }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .page-loader { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+  }
+}
+
+/* Outside the layer: daisyUI's size classes live in a later layer and would win. */
+.page-loader .loading { width: 3.5rem; }

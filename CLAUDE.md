@@ -86,7 +86,7 @@ This is **Next.js 16**; APIs differ from older versions you may know. Bundled do
 ### Motion & loading states
 - **Curves:** use the tokens in `globals.css` (`--ease-out-expo` everywhere, `--ease-spring` for pops). Tailwind: `ease-(--ease-out-expo)`.
 - **Tailwind v4 gotcha:** `translate-*`, `scale-*` and `rotate-*` set the CSS properties `translate` / `scale` / `rotate`, *not* `transform`. Transition those properties (`transition-[translate,box-shadow]`); `transition-transform` won't animate them.
-- **Page transitions:** React `<ViewTransition>` in `app/[locale]/template.tsx` (class `page`). The header (`site-header`) and the mobile bar (`action-bar`) are named so they stay still. Skeletons hand over via `skeleton-out` (in `SkPage`).
+- **Page transitions:** React `<ViewTransition>` in `app/[locale]/template.tsx` (class `page`). The header (`site-header`) and the mobile bar (`action-bar`) are named so they stay still. The route loader hands over via `loader-out` (in `PageLoader`).
 - **Hero / page heads:** `animate-stagger` utility (children rise one after another; tune with `[--stagger-base:…]`, `[--stagger-step:…]`); `marker` utility for the highlighter under accent words.
 - **Scroll reveal** is pure CSS (scroll-driven animations, `animation-timeline: view()`): add `data-reveal` (element) or `data-stagger` (each direct child). No JS and nothing to hydrate; browsers without support just show the content. Don't reintroduce JS that mutates attributes of server-rendered elements, because it causes hydration mismatches.
 - **Hover:** `cardHover` adds `group`, so children use `group-hover:translate-x-1` (arrows) and `group-hover:scale-[1.04]` (images). Buttons lift, press (`active:scale`) and nudge their trailing icon.
@@ -96,10 +96,10 @@ This is **Next.js 16**; APIs differ from older versions you may know. Bundled do
   - FAQ: smooth `::details-content` height;
   - `ScrollHeader`: `data-scrolled`.
 - Above-the-fold content never waits for JS. Everything is disabled under `prefers-reduced-motion`.
-- **Route skeletons:** every route has a `loading.tsx` built from `components/Skeletons.tsx` that mirrors its real layout. When you add a route, add its `loading.tsx`.
+- **Route loading state:** every route has a `loading.tsx` that renders `components/PageLoader.tsx` — daisyUI's ring loader with «Завантаження…» on a fixed full-screen overlay (z-index 200) that covers the header and footer and blurs them slightly (`backdrop-filter`); an in-flow spacer keeps the footer below (design 30.11; replaced the per-page skeletons). It relies on `<main>` having no transform/filter ancestors. daisyUI 5 (devDependency, pinned) is compiled with `include: loading; themes: false` in `globals.css`: only the `loading` classes exist, nothing else from the library (no themes/base styles, no `.btn`/`.card`…) — keep it that way, concept.css uses such names. When you add a route, add its `loading.tsx`.
 - **Loading boundaries vs. 404s.** A `loading.tsx` makes the response stream, and a streamed response can't change its status to 404 any more. So:
-  - list pages with skeletons live in route groups (`services/(list)/`, `news/(list)/`, `blog/(list)/`, `(home)/`), so their skeleton never wraps the detail pages;
-  - every `[slug]/layout.tsx` checks `slugExists()` *before* the page's own skeleton starts streaming;
+  - list pages live in route groups (`services/(list)/`, `news/(list)/`, `blog/(list)/`, `(home)/`), so their loading boundary never wraps the detail pages;
+  - every `[slug]/layout.tsx` checks `slugExists()` *before* the page's own loading state starts streaming;
   - there is no `[locale]/loading.tsx`.
 
   Keep this structure: unknown URLs must return a real HTTP 404.
@@ -165,7 +165,7 @@ Full list with file locations: `docs/SECURITY.md`. When changing related code ke
 - `/api/revalidate`: `secretMatches()` + blocked in nginx.
 - CMS: `ensureSecurityBaseline` (no public sign-up, no public lead permissions) and `ensurePublicPermissions` (content API closed) run on every start; no `strapi::poweredBy`; CORS from `PUBLIC_URL` + `SITE_URL` (or `CORS_ORIGINS`); admin login rate limit in `config/admin.ts`.
 - Server: `scripts/server/` (setup.sh, nginx templates with rate limits incl. page GETs, `/api/` closed on the CMS host, hotlink protection, `X-Real-IP`, fail2ban, backup). `valid_referers` must not repeat a name already in `server_names` (nginx refuses to start). The app trusts `X-Real-IP`/last `X-Forwarded-For` hop for rate limiting, so nginx must stay in front.
-- CMS dependencies: Strapi 5.61.0 with `overrides` for `nodemailer` and `zod@^4` (security fixes). Re-run `npm audit --omit=dev` after upgrades.
+- CMS dependencies: Strapi 5.61.0 with `overrides` for `nodemailer` and `zod@^4` (security fixes). Re-run `npm audit --omit=dev` after upgrades. Vitest is 4.x in both apps (3.x had critical advisories); the advisories still left in the CMS are inside Strapi itself (see `docs/SECURITY.md`). npm 10.9 crashes when re-resolving the lockfiles (`reading 'edgesOut'`): `npm ci` works, change dependencies with `npx npm@11.21.2 install …`.
 
 ## CI/CD
 
