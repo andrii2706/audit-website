@@ -58,12 +58,30 @@ Checked on 2026-11-09 (production build + CMS + nginx config from `scripts/serve
 - `npm audit --omit=dev`: website 0 vulnerabilities. CMS: Strapi 5.61.0 with `nodemailer` and `zod` 4.x pinned to
   fixed versions — no critical; the remaining "high" entries are `zod` 3.x inside `koa-body`/`koa-session`, which only
   validate their own options at start-up (not visitor input). Re-check after each Strapi update.
-- Full `npm audit` (incl. dev tools), 30.11.2026: website 0. Vitest 3 → 4.1.12 (web + CMS) removed the two critical
-  advisories (tinypool / @vitest/mocker — test runner only). The CMS keeps moderate/high entries that all sit inside
-  Strapi 5.61.0 itself (`react-router` 6 of the admin UI, `minimatch`/`glob` in its CLI tools, `@hono/node-server`,
-  `zod` 3 above); `npm audit fix --force` would "fix" them by downgrading to Strapi 4, and Strapi 5.64.0 reports more
-  (12 high), so stay on 5.61.0 until a release clears them. Note: npm 10.9.x crashes (`reading 'edgesOut'`) when
-  re-resolving these lockfiles; `npm ci` is fine, for dependency changes use `npx npm@11.21.2 install`.
+- Full `npm audit`, 02.12.2026: website **0**. New advisories since 30.11 fixed by lockfile updates within the
+  allowed ranges (`npm audit fix`): `cross-spawn` 7.1.2 (critical, command injection on Windows — dev/CLI tooling in
+  both apps), `ws` 8.23.1 (high, DoS — web: test runner; CMS: Strapi's data-transfer WebSocket, forced with the
+  `overrides` entry `"ws": "^8.23.1"` because Strapi pins 8.21.2), `terser` 5.51.4 (CMS admin build). Vitest 4.1.12
+  (30.11) removed the earlier critical ones. The CMS still lists 28 (18 moderate, 10 high), all inside Strapi 5.61.0:
+  - `tar` 7 in `@strapi/data-transfer` / `@strapi/cloud-cli` (symlink/path escapes when **extracting** a crafted archive):
+    only `strapi import` / `strapi transfer` / Strapi Cloud deploy — never import archives you didn't make. The fix is
+    `tar` 8 (new major from 28.11 with a different export map), which Strapi has to adopt.
+  - `zod` 3.25 in `koa-session` / `koa-body`: validates the session/body-parser **options** from our own config at
+    start-up, never visitor input; koa-session uses zod-3-only APIs (`z.function().args()`), so it can't be overridden.
+  - `react-router` 6 in the admin UI (open redirect via a crafted `<Link>`, deserialization in server rendering): the admin
+    is a client-side SPA for logged-in editors; needs react-router 7, i.e. a Strapi release.
+  - `stream-json` 1.x in `@strapi/data-transfer`: only the export/import/transfer CLI on our own files.
+  - `glob` 13 / `minimatch` 10 (CLI tools, file patterns we write) and `@hono/node-server` 1.x (Strapi's MCP endpoint uses
+    only `getRequestListener`; the advisory is in `serveStatic`).
+  Tried 30.11: scoped `overrides` for glob/minimatch/hono — only 28 → 20 entries, and npm 10 (CI) rejects such
+  lockfiles while npm 11 dedupes glob 14 into `rimraf@3` — not worth it. `npm audit fix --force` would install Strapi 4
+  — never run it. Strapi 5.64.0 reports more (12 high), so stay on 5.61.0 and re-check each Strapi release.
+  npm 10.9.x crashes (`reading 'edgesOut'`) when re-resolving these lockfiles; `npm ci` is fine, for dependency changes
+  use `npx npm@11.21.2 install` / `npx npm@11.21.2 audit fix`.
+- Lead confirmation e-mail (02.12): it goes to any address typed into the form, so it only echoes a plain name
+  (letters, spaces, apostrophes, hyphens) and a service name without links (`lib/mail-safety.ts`), else generic wording;
+  at most 2 confirmations per address a day and 30 an hour in total (`confirmLimiter`, `confirmGlobalLimiter`). The
+  company notification is not limited by these.
 
 ## Operating rules
 

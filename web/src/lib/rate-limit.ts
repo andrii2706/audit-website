@@ -45,3 +45,6 @@ export function clientIp(h: HeaderGetter): string {
 /** Lead form: 5 submissions per address per 10 minutes, at most 200 per hour from all addresses together. */
 export const leadLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 export const leadGlobalLimiter = createRateLimiter({ limit: 200, windowMs: 60 * 60_000 });
+/** Client confirmation e-mails: per recipient address (2 a day) and in total (30 an hour) — see lib/mail.ts. */
+export const confirmLimiter = createRateLimiter({ limit: 2, windowMs: 24 * 60 * 60_000 });
+export const confirmGlobalLimiter = createRateLimiter({ limit: 30, windowMs: 60 * 60_000 });

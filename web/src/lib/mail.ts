@@ -4,6 +4,8 @@ import type { Locale } from '@/i18n/config';
 import { t } from '@/i18n/format';
 import { getDictionary } from '@/i18n/get-dictionary';
 import { formatPhone } from './format';
+import { greetingName, safeService } from './mail-safety';
+import { confirmGlobalLimiter, confirmLimiter } from './rate-limit';
 import type { LeadInput } from './strapi';
 
 /**
@@ -82,9 +84,12 @@ async function sendCompanyMail(lead: LeadInput, to: string, from: string) {
 /** Confirmation to the client in the language of the page they used. */
 async function sendClientMail(lead: LeadInput & { email: string }, locale: Locale, from: string, site: string, companyEmail?: string | null, phone?: string | null) {
   const m = (await getDictionary(locale)).mail;
-  const service = lead.service ? t(m.service, { service: lead.service }) : '';
+  // Only safe bits of what the visitor typed are echoed back (lib/mail-safety.ts).
+  const name = greetingName(lead.name);
+  const serviceName = safeService(lead.service);
+  const service = serviceName ? t(m.service, { service: serviceName }) : '';
   const lines = [
-    t(m.hello, { name: lead.name }),
+    name ? t(m.hello, { name }) : m.helloAnon,
     t(m.body, { service }),
     phone ? t(m.contact, { phone: formatPhone(phone) }) : '',
     t(m.signature, { site }),
@@ -122,6 +127,12 @@ export async function sendLeadEmails(lead: LeadInput, locale: Locale, ctx: { sit
     console.error('[mail] no recipient: set LEAD_EMAIL_TO or the e-mail in Strapi → Global');
   }
   if (lead.email && process.env.LEAD_CONFIRMATION !== 'false') {
+    // At most 2 confirmations per address a day and 30 per hour in total: the form must not be usable to flood
+    // someone else's mailbox from the firm's domain. The company notification is never limited here.
+    if (!confirmLimiter.hit(lead.email.toLowerCase()) || !confirmGlobalLimiter.hit('all')) {
+      console.warn('[mail] client confirmation skipped: limit for this address / per hour reached');
+      return companyOk;
+    }
     try {
       await sendClientMail({ ...lead, email: lead.email }, locale, from, ctx.site, ctx.companyEmail, ctx.phone);
     } catch (err) {

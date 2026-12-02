@@ -16,7 +16,16 @@
   .why-tl p { margin: 8px 0 0; max-width: 560px; font-size: 15.5px; line-height: 1.6; color: var(--on-dark-soft); }
 
   /* Desktop: accordion. */
-  .why-acc { display: none; border-top: 1px solid rgba(255, 255, 255, .12); }
+  /* Real accordion and its invisible twin share one grid cell; the twin (all rows closed + every text stacked in one
+     cell, so the longest wins) gives the height, the real one sits at the top. */
+  .why-acc-wrap { display: none; grid-template: 1fr / minmax(0, 1fr); }
+  .why-acc-wrap > .why-acc { grid-area: 1 / 1; align-self: start; }
+  .why-acc { border-top: 1px solid rgba(255, 255, 255, .12); }
+  .why-acc-ghost { visibility: hidden; pointer-events: none; }
+  /* Bold like an open row, in case the heavier title wraps to one more line. */
+  .why-acc .why-ghost-row { font-weight: 500; }
+  .why-ghost-texts { display: grid; margin-inline: -12px; }
+  .why-ghost-texts > p { grid-area: 1 / 1; margin: 0; padding: 0 28px 22px 70px; max-width: 640px; font-size: 16px; line-height: 1.6; }
   .why-acc details, .why-acc .why-row { border-bottom: 1px solid rgba(255, 255, 255, .12); }
   .why-acc summary, .why-acc .why-row {
     display: grid; grid-template-columns: 40px minmax(0, 1fr) 18px; gap: 14px; align-items: baseline;
@@ -44,9 +53,8 @@
   }
   @media (min-width: 1024px) {
     .why-tl { display: none; }
-    .why-acc { display: block; }
+    .why-acc-wrap { display: grid; }
     .why-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
-    .why-side { position: sticky; top: 120px; }
     .why-lead { font-size: 22px; }
   }
   @media (prefers-reduced-motion: reduce) { .why-acc summary { transition: none; } }
