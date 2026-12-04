@@ -70,4 +70,17 @@ describe('ThemeBoot', () => {
     act(() => systemListener?.());
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
+  it('puts the theme back when <html> loses it (language switch remounts the root layout)', () => {
+    localStorage.setItem('bp-theme', 'dark');
+    document.documentElement.removeAttribute('data-theme');
+    const { unmount } = render(<ThemeBoot />);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    unmount();
+    // No choice stored: the device setting decides.
+    localStorage.clear();
+    systemDark = true;
+    document.documentElement.removeAttribute('data-theme');
+    render(<ThemeBoot />);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+  });
 });

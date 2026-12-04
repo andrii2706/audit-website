@@ -22,7 +22,10 @@ describe('seed structure', () => {
   });
   it('office point is the client’s Google Maps pin «вулиця Лемківська, 9а»', () => {
     expect(structure.contacts.mapQuery).toBe('49.8531048,24.0258748');
-    expect(structure.contacts.mapUrl).toContain('place_id:ChIJBQeoDAndOkcRrtekOqNKLRY');
+    // A place-card link the phone apps open (no place_id:), for the same place and point.
+    expect(structure.contacts.mapUrl).toMatch(/^https:\/\/www\.google\.com\/maps\/place\/[^/?]+\/@49\.8531048,24\.0258748,/);
+    expect(structure.contacts.mapUrl).toContain('0x473add090ca801f5:0x5f79fa6afa5ef109');
+    expect(structure.contacts.mapUrl).not.toContain('place_id');
   });
   it('contacts match the brief', () => {
     expect(structure.contacts).toMatchObject({ phone: '+380673705846', phoneSecondary: '+380503173661', email: 'businesspartners@ukr.net', edrpou: '37741155', registryNumber: '4463' });

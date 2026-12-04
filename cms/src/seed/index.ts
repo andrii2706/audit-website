@@ -31,6 +31,7 @@ const SITE_READ: Record<string, string[]> = {
 
 /** Office points this project shipped before (wrong brief longitude, then the company's Maps place). */
 const OLD_MAP_QUERIES = ['49.8525392,24.02329', '49.8525358,24.0258649', '49.8521722,24.0259265'];
+const OLD_MAP_URLS = ['https://www.google.com/maps/place/?q=place_id:ChIJBQeoDAndOkcRrtekOqNKLRY'];
 
 /**
  * One-off data fix for databases seeded earlier: if the map still points to one of the old points (or nothing),
@@ -43,6 +44,9 @@ export async function ensureOfficeLocation(strapi: Core.Strapi) {
     data: { mapQuery: c.mapQuery, mapPlace: c.mapPlace || null, mapUrl: c.mapUrl },
   });
   if (res?.count) strapi.log.info(`[seed] Office map point updated in ${res.count} settings entr${res.count === 1 ? 'y' : 'ies'}`);
+  // The «open in Google Maps» link this project shipped before: the phone apps can't open a place_id link (04.12).
+  const link = await strapi.db.query('api::global.global').updateMany({ where: { mapUrl: { $in: OLD_MAP_URLS } }, data: { mapUrl: c.mapUrl } });
+  if (link?.count) strapi.log.info('[seed] Office Google Maps link updated');
 }
 
 /**

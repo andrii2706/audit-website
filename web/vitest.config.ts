@@ -24,7 +24,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text-summary', 'text', 'html'],
-      include: ['src/lib/**', 'src/proxy.ts', 'src/app/api/**', 'src/components/{Blocks,ContentProtection,LeadForm,MapEmbed}.tsx'],
+      include: ['src/lib/**', 'src/proxy.ts', 'src/app/api/**', 'src/components/{Blocks,ContentProtection,LeadForm,MapEmbed,MapLink}.tsx'],
       // og.tsx draws social images with next/og (covered by the build); mail.ts needs an SMTP server (npm run check-mail).
       exclude: ['src/lib/og.tsx', 'src/lib/mail.ts'],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },

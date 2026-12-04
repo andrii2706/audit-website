@@ -1,6 +1,8 @@
 import type { Locale } from '@/i18n/config';
 import { cx, formatPhone, telHref } from '@/lib/format';
+import { mapLinks } from '@/lib/maps';
 import type { Global } from '@/lib/strapi';
+import MapLink from './MapLink';
 import { Clock, Mail, MapPin, Navigation, Phone } from './Icons';
 import { badge, btn } from './ui';
 
@@ -20,32 +22,24 @@ type Props = {
  * and gets its colours back on hover/focus; with reduced motion the filter change is instant.
  */
 export default function MapEmbed({ locale, global: g, labels, withInfo = true, className }: Props) {
-  const query = (g.mapQuery || g.address)!;
-  const src = `https://www.google.com/maps?q=${encodeURIComponent(g.mapPlace || query)}&hl=${locale}&z=17&output=embed`;
-  // With the Google place id from mapUrl the route ends at that place card («вулиця Лемківська, 9а»), not at whatever
-  // address Google guesses for the coordinates.
-  const placeId = g.mapUrl?.match(/place_id:([\w-]+)/)?.[1];
-  const route = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}${placeId ? `&destination_place_id=${placeId}` : ''}`;
-  const open = g.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  const { embed: src, open, route } = mapLinks(g, locale);
   const phones = [g.phone, g.phoneSecondary].filter(Boolean) as string[];
   const [street, ...rest] = (g.address ?? '').split(/,\s*(?=Офісний|офісний|Na Lemkivska|Office)/);
 
   const buttons = (dark: boolean) => (
     <div className="flex flex-col gap-2.5 xs:flex-row xs:flex-wrap">
-      <a href={route} target="_blank" rel="noopener noreferrer" className={cx(btn.accentSm, 'w-full xs:w-auto')}>
+      <MapLink href={route} className={cx(btn.accentSm, 'w-full xs:w-auto')}>
         <Navigation /> {labels.route}
-      </a>
-      <a
+      </MapLink>
+      <MapLink
         href={open}
-        target="_blank"
-        rel="noopener noreferrer"
         className={cx(
           'inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-5 text-[15px] font-semibold transition-colors duration-300 xs:w-auto',
           dark ? 'border-white/25 text-white hover:border-white hover:bg-white hover:text-ink' : 'border-transparent bg-white text-ink shadow-[0_10px_30px_-12px_rgba(11,18,32,0.45)] hover:bg-bg',
         )}
       >
         <MapPin /> {labels.open}
-      </a>
+      </MapLink>
     </div>
   );
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import type { Locale } from '@/i18n/config';
 import './theme-dark.css';
 
@@ -38,13 +38,25 @@ function apply(t: Theme) {
 
 const noop = () => () => {};
 
+/** The theme to show now: the visitor's choice, else the device setting (same rule as the boot script). */
+export function currentTheme(): Theme {
+  return stored() ?? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+
 /**
  * Render once, first inside <body> (root layout). On the server it outputs the boot script; in the browser it keeps
- * following the device setting until the visitor picks a theme. React leaves <html data-theme> alone afterwards: the
- * layout doesn't render that attribute, so re-renders (a language switch) never reset it.
+ * following the device setting until the visitor picks a theme.
+ *
+ * A language switch (/uk → /en) is a client navigation to another instance of the root layout `[locale]/layout.tsx`:
+ * React 19 remounts <html>, removing every attribute it didn't render — incl. data-theme — and the inline boot
+ * script doesn't run again. So ThemeBoot puts the theme back on mount, in a layout effect (before the browser
+ * paints, no white flash) — the same as PaletteBoot does for data-palette (04.12).
  */
 export function ThemeBoot() {
   const serverHtml = useSyncExternalStore(noop, () => false, () => true); // true on the server and during hydration
+  useLayoutEffect(() => {
+    if (document.documentElement.getAttribute('data-theme') !== currentTheme()) apply(currentTheme());
+  }, []);
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const follow = () => { if (!stored()) apply(mq.matches ? 'dark' : 'light'); };

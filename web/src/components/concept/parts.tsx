@@ -2,8 +2,10 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import Blocks from '@/components/Blocks';
 import FadeImage from '@/components/FadeImage';
+import MapLink from '@/components/MapLink';
 import type { Locale } from '@/i18n/config';
 import { cx, formatPhone, initials, telHref } from '@/lib/format';
+import { mapLinks } from '@/lib/maps';
 import { mediaUrl, type Blocks as BlocksData, type Global, type Service, type TeamMember } from '@/lib/strapi';
 import type { Crumb } from '@/lib/breadcrumbs';
 import Breadcrumbs from './Breadcrumbs';
@@ -232,11 +234,7 @@ type MapLabels = { title: string; heading: string; office: string; phone: string
 
 /** Office map card: dark contact panel + toned Google Maps embed (no API key), route and "open in Maps" links. */
 export function MapCard({ locale, g, labels }: { locale: Locale; g: Global; labels: MapLabels }) {
-  const query = (g.mapQuery || g.address)!;
-  const src = `https://www.google.com/maps?q=${encodeURIComponent(g.mapPlace || query)}&hl=${locale}&z=17&output=embed`;
-  const placeId = g.mapUrl?.match(/place_id:([\w-]+)/)?.[1];
-  const route = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}${placeId ? `&destination_place_id=${placeId}` : ''}`;
-  const open = g.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  const { embed: src, open, route } = mapLinks(g, locale);
   return (
     <div className="mapcard">
       <div className="map-info">
@@ -271,12 +269,12 @@ export function MapCard({ locale, g, labels }: { locale: Locale; g: Global; labe
           )}
         </dl>
         <div className="map-btns">
-          <a className="btn btn-lime" href={open} target="_blank" rel="noopener noreferrer">
+          <MapLink className="btn btn-lime" href={open}>
             {labels.open} <UpRight />
-          </a>
-          <a className="fxlink fxlink-dark" href={route} target="_blank" rel="noopener noreferrer">
+          </MapLink>
+          <MapLink className="fxlink fxlink-dark" href={route}>
             {labels.route} <Arrow />
-          </a>
+          </MapLink>
         </div>
       </div>
       <div className="map-art skeleton">

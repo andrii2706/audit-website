@@ -43,6 +43,14 @@ describe('ensureOfficeLocation', () => {
     expect(where.$or[0].mapQuery.$in).not.toContain('49.8531048,24.0258748');
     expect(data.mapQuery).toBe('49.8531048,24.0258748');
   });
+  it('replaces only the old shipped place_id link', async () => {
+    const f = fakeStrapi({ updated: 1 });
+    await ensureOfficeLocation(f.strapi);
+    const [{ where, data }] = f.updateMany.mock.calls[1] as any;
+    expect(where.mapUrl.$in).toEqual(['https://www.google.com/maps/place/?q=place_id:ChIJBQeoDAndOkcRrtekOqNKLRY']);
+    expect(data.mapUrl).toContain('/maps/place/');
+    expect(data.mapUrl).not.toContain('place_id');
+  });
 });
 
 describe('ensureAdminLabels', () => {

@@ -89,7 +89,11 @@ export const contacts = {
   mapQuery: '49.8531048,24.0258748',
   // Optional text the embedded map searches for instead of the coordinates (empty = use mapQuery).
   mapPlace: '',
-  mapUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJBQeoDAndOkcRrtekOqNKLRY',
+  // The place card as Google itself links it (the same place as place_id ChIJBQeoDAndOkcRrtekOqNKLRY). The Maps apps on
+  // iPhone and Android open this form; a `place_id:` / `query_place_id` link makes them search for the id text (04.12).
+  // The site takes the route destination from the place name in this link.
+  mapUrl:
+    'https://www.google.com/maps/place/%D0%B2%D1%83%D0%BB%D0%B8%D1%86%D1%8F+%D0%9B%D0%B5%D0%BC%D0%BA%D1%96%D0%B2%D1%81%D1%8C%D0%BA%D0%B0,+9%D0%B0,+%D0%9B%D1%8C%D0%B2%D1%96%D0%B2,+%D0%9B%D1%8C%D0%B2%D1%96%D0%B2%D1%81%D1%8C%D0%BA%D0%B0+%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C,+79000/@49.8531048,24.0258748,17z/data=!4m6!3m5!1s0x473add090ca801f5:0x5f79fa6afa5ef109!8m2!3d49.8531048!4d24.0258748!16s%2Fg%2F11zf3_psyt',
   telegramUrl: '',
   // Content protection on the site (Strapi → Глобальні налаштування → «Захист контенту»); everything on by default.
   protection: { enabled: true, blockCopy: true, blockContextMenu: true, blockImageSaving: true, blockPrint: true, blockShortcuts: true, blockAiCrawlers: true, allowContactCopy: true },
