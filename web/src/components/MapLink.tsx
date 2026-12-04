@@ -2,21 +2,29 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 
+type Nav = Pick<Navigator, 'userAgent' | 'platform' | 'maxTouchPoints'>;
+export type Platform = 'ios' | 'android' | 'handheld' | 'desktop';
+
 /**
- * Phones and tablets: iOS (any browser there is WebKit, incl. Chrome/Firefox/Edge for iOS), iPadOS in desktop mode
- * and Android, plus any touch-only device.
+ * iOS covers every browser on an iPhone/iPad (Chrome, Firefox and Edge for iOS are WebKit too) and iPadOS in desktop
+ * mode (it reports itself as a Mac with touch points). `handheld` = any other touch-only device.
  */
-export function isHandheld(nav: Pick<Navigator, 'userAgent' | 'platform' | 'maxTouchPoints'> = navigator): boolean {
-  if (/iPhone|iPad|iPod|Android/i.test(nav.userAgent)) return true;
-  if (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1) return true; // iPadOS reports itself as a Mac
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
+export function platformOf(nav: Nav = navigator): Platform {
+  if (/iPhone|iPad|iPod/i.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1)) return 'ios';
+  if (/Android/i.test(nav.userAgent)) return 'android';
+  return typeof window !== 'undefined' && window.matchMedia?.('(hover: none) and (pointer: coarse)').matches ? 'handheld' : 'desktop';
+}
+
+/** Phones and tablets. */
+export function isHandheld(nav: Nav = navigator): boolean {
+  return platformOf(nav) !== 'desktop';
 }
 
 /**
- * External map link (Google Maps). On desktop it opens in a new tab. On phones and tablets it opens in the same
- * tab: with `target="_blank"` iOS Safari hands the link to the Maps app (or Google's redirect page) and leaves the
- * new tab on `about:invalid#zClosurez`, and Android leaves an empty tab behind. The server renders the desktop
- * variant; the attribute is dropped after hydration, so the markup never mismatches.
+ * External map link («Open in Google Maps»). On desktop it opens in a new tab. On phones and tablets it opens in the
+ * same tab: with `target="_blank"` iOS Safari hands the link to the Maps app (or Google's redirect page) and leaves
+ * the new tab on `about:invalid#zClosurez`, and Android leaves an empty tab behind. The server renders the desktop
+ * variant; the attribute is dropped after hydration, so the markup never mismatches. «Get directions» is RouteLink.
  */
 export default function MapLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
   const [sameTab, setSameTab] = useState(false);

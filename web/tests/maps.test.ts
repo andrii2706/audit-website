@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { mapLinks, placeNameFrom } from '@/lib/maps';
+import { coordsOf, mapLinks, placeNameFrom } from '@/lib/maps';
 
 const PLACE =
   'https://www.google.com/maps/place/%D0%B2%D1%83%D0%BB%D0%B8%D1%86%D1%8F+%D0%9B%D0%B5%D0%BC%D0%BA%D1%96%D0%B2%D1%81%D1%8C%D0%BA%D0%B0,+9%D0%B0,+%D0%9B%D1%8C%D0%B2%D1%96%D0%B2/@49.8531048,24.0258748,17z/data=!4m6!3m5!1s0x473add090ca801f5:0x5f79fa6afa5ef109';
-const office = { mapQuery: '49.8531048,24.0258748', address: '9A Lemkivska St, Lviv, Ukraine', mapUrl: PLACE };
+const office = { mapQuery: '49.8531048,24.0258748', address: '9A Lemkivska St, Lviv, Ukraine', mapUrl: PLACE, siteName: 'Бізнес Партнери' };
 
 describe('placeNameFrom', () => {
   it('reads the place name of a Google place-card link', () => {
@@ -39,5 +39,30 @@ describe('mapLinks', () => {
     const l = mapLinks({ address: 'Львів, Лемківська 9а', mapPlace: 'Business Partners', mapUrl: null }, 'en');
     expect(l.route).toBe(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('Львів, Лемківська 9а')}`);
     expect(l.embed).toContain('q=Business%20Partners&hl=en');
+  });
+});
+
+describe('coordsOf', () => {
+  it('reads «lat,lng» and rejects addresses and impossible values', () => {
+    expect(coordsOf('49.8531048,24.0258748')).toEqual(['49.8531048', '24.0258748']);
+    expect(coordsOf(' -33.8, 151.2 ')).toEqual(['-33.8', '151.2']);
+    expect(coordsOf('вулиця Лемківська, 9а')).toBeNull();
+    expect(coordsOf('95,24')).toBeNull();
+    expect(coordsOf(null)).toBeNull();
+  });
+});
+
+describe('phone route links', () => {
+  it('Android: a geo: link to the exact point, labelled with the company name (system chooser of map apps)', () => {
+    expect(mapLinks(office, 'uk').routeAndroid).toBe(`geo:49.8531048,24.0258748?q=49.8531048,24.0258748${encodeURIComponent('(Бізнес Партнери)')}`);
+  });
+  it('iPhone: Apple Maps directions to the exact point', () => {
+    expect(mapLinks(office, 'uk').routeIos).toBe(`https://maps.apple.com/?daddr=49.8531048,24.0258748&q=${encodeURIComponent('Бізнес Партнери')}`);
+  });
+  it('without coordinates both use the address; brackets in the name never break the geo label', () => {
+    const l = mapLinks({ address: 'Львів, Лемківська 9а', siteName: 'BP (Lviv)' }, 'en');
+    expect(l.routeAndroid).toBe(`geo:0,0?q=${encodeURIComponent('Львів, Лемківська 9а')}`);
+    expect(l.routeIos).toBe(`https://maps.apple.com/?daddr=${encodeURIComponent('Львів, Лемківська 9а')}&q=${encodeURIComponent('BP Lviv')}`);
+    expect(mapLinks({ mapQuery: '49.85,24.02' }, 'en').routeIos).toBe('https://maps.apple.com/?daddr=49.85,24.02');
   });
 });

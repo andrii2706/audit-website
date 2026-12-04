@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import Blocks from '@/components/Blocks';
 import FadeImage from '@/components/FadeImage';
 import MapLink from '@/components/MapLink';
+import RouteLink from '@/components/RouteLink';
 import type { Locale } from '@/i18n/config';
 import { cx, formatPhone, initials, telHref } from '@/lib/format';
 import { mapLinks } from '@/lib/maps';
@@ -234,7 +235,7 @@ type MapLabels = { title: string; heading: string; office: string; phone: string
 
 /** Office map card: dark contact panel + toned Google Maps embed (no API key), route and "open in Maps" links. */
 export function MapCard({ locale, g, labels }: { locale: Locale; g: Global; labels: MapLabels }) {
-  const { embed: src, open, route } = mapLinks(g, locale);
+  const { embed: src, open, route, routeIos, routeAndroid, routeWaze } = mapLinks(g, locale);
   return (
     <div className="mapcard">
       <div className="map-info">
@@ -272,9 +273,15 @@ export function MapCard({ locale, g, labels }: { locale: Locale; g: Global; labe
           <MapLink className="btn btn-lime" href={open}>
             {labels.open} <UpRight />
           </MapLink>
-          <MapLink className="fxlink fxlink-dark" href={route}>
+          <RouteLink
+            className="fxlink fxlink-dark"
+            hrefs={{ google: route, apple: routeIos, geo: routeAndroid, waze: routeWaze }}
+            locale={locale}
+            title={labels.route}
+            subtitle={g.address}
+          >
             {labels.route} <Arrow />
-          </MapLink>
+          </RouteLink>
         </div>
       </div>
       <div className="map-art skeleton">

@@ -3,6 +3,7 @@ import { cx, formatPhone, telHref } from '@/lib/format';
 import { mapLinks } from '@/lib/maps';
 import type { Global } from '@/lib/strapi';
 import MapLink from './MapLink';
+import RouteLink from './RouteLink';
 import { Clock, Mail, MapPin, Navigation, Phone } from './Icons';
 import { badge, btn } from './ui';
 
@@ -22,15 +23,21 @@ type Props = {
  * and gets its colours back on hover/focus; with reduced motion the filter change is instant.
  */
 export default function MapEmbed({ locale, global: g, labels, withInfo = true, className }: Props) {
-  const { embed: src, open, route } = mapLinks(g, locale);
+  const { embed: src, open, route, routeIos, routeAndroid, routeWaze } = mapLinks(g, locale);
   const phones = [g.phone, g.phoneSecondary].filter(Boolean) as string[];
   const [street, ...rest] = (g.address ?? '').split(/,\s*(?=Офісний|офісний|Na Lemkivska|Office)/);
 
   const buttons = (dark: boolean) => (
     <div className="flex flex-col gap-2.5 xs:flex-row xs:flex-wrap">
-      <MapLink href={route} className={cx(btn.accentSm, 'w-full xs:w-auto')}>
+      <RouteLink
+        hrefs={{ google: route, apple: routeIos, geo: routeAndroid, waze: routeWaze }}
+        locale={locale}
+        title={labels.route}
+        subtitle={g.address}
+        className={cx(btn.accentSm, 'w-full xs:w-auto')}
+      >
         <Navigation /> {labels.route}
-      </MapLink>
+      </RouteLink>
       <MapLink
         href={open}
         className={cx(
