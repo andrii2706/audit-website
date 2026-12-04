@@ -4,6 +4,7 @@ import { LEGACY, legacyArticles, newServices, reports, teamRegistry } from '../s
 import uk from '../src/seed/content/uk';
 import en from '../src/seed/content/en';
 import { seoFor } from '../src/seed/seo';
+import globalSchema from '../src/api/global/content-types/global/schema.json';
 
 const content = { uk, en };
 const allServices = [...structure.services, ...newServices].map((s) => s.slug);
@@ -26,6 +27,20 @@ describe('seed structure', () => {
     expect(structure.contacts.mapUrl).toMatch(/^https:\/\/www\.google\.com\/maps\/place\/[^/?]+\/@49\.8531048,24\.0258748,/);
     expect(structure.contacts.mapUrl).toContain('0x473add090ca801f5:0x5f79fa6afa5ef109');
     expect(structure.contacts.mapUrl).not.toContain('place_id');
+  });
+  it('settings values fit their Strapi fields (a «string» field holds at most 255 characters)', () => {
+    // Strapi validates the seed on an empty database; a too long value stops the CMS from starting (04.12, mapUrl).
+    const attrs = globalSchema.attributes as Record<string, { type: string; maxLength?: number }>;
+    for (const locale of ['uk', 'en'] as const) {
+      const data: Record<string, unknown> = { ...content[locale].global, address: content[locale].address, ...structure.contacts };
+      for (const [key, value] of Object.entries(data)) {
+        const a = attrs[key];
+        if (!a || typeof value !== 'string') continue;
+        const max = a.maxLength ?? (a.type === 'string' ? 255 : Infinity);
+        expect(value.length, `${locale}: ${key}`).toBeLessThanOrEqual(max);
+      }
+    }
+    expect(attrs.mapUrl.type).toBe('text'); // Google place links copied from the browser are often > 255 characters
   });
   it('contacts match the brief', () => {
     expect(structure.contacts).toMatchObject({ phone: '+380673705846', phoneSecondary: '+380503173661', email: 'businesspartners@ukr.net', edrpou: '37741155', registryNumber: '4463' });
