@@ -235,6 +235,7 @@
   "mail": {
     "subject": "We have received your request — {site}",
     "hello": "Hello {name},",
+    "helloAnon": "Hello,",
     "body": "Thank you for contacting us. We have received your request{service} and will get back to you during business hours.",
     "service": " about “{service}”",
     "contact": "If it is urgent, call us: {phone}.",
