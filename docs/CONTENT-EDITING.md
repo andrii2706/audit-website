@@ -82,6 +82,10 @@ The law requires the reports for the last 7 calendar years on the site, and a co
 4. For a corrected version create a **new** entry for the same year with **«Виправлена версія» (isCorrection)** switched on and, optionally, a short **note** (what was corrected). Leave the original published: the page lists both, original first.
 5. Switch the locale to **en** and fill the title there too (the file and dates are shared).
 
+To add only a file to an existing entry (e.g. a balance sheet already listed with «Файл ще не завантажено»), open the entry, click **file → upload** (PDF), **Save** and **Publish**. The site shows the change within a minute.
+
+The PDFs the client gave on 07.12.2026 (reports 2019–2025, the corrected 2019, 2020 and 2024 ones, the 2022 financial statements) are attached automatically on the first CMS start after the update. Still to upload by hand: the corrected 2023 report and the 2023 and 2024 balance sheets.
+
 ## Vacancies
 
 **Вакансія**: title, employment (e.g. «Повна зайнятість»), duties, requirements, conditions. Write one item per line in the three text fields; the site turns lines into bullet lists. While there are no published vacancies, the career page shows the note from **Сторінка «Кар'єра» → vacanciesEmpty** and a «Надіслати резюме» button (mailto to the e-mail in site settings).

@@ -46,6 +46,8 @@ export const clients: { name: string; sourceUrl: string }[] = [
   { name: 'Ikadan', sourceUrl: '/images/2018/10/02/logo-ikadan.jpg' },
   { name: 'J&L', sourceUrl: '/images/2018/10/02/jl-logo.jpg' },
   { name: 'Джерело', sourceUrl: '/images/2018/10/02/djerelo.jpg' },
+  // «Client 1» on the old site; the name as written on its logo (07.12.2026).
+  { name: 'WIG (Western Investment Group)', sourceUrl: '/images/2018/10/02/logo.gif' },
 ];
 
 /** Scans from «Про компанію» (certificates) and «Рекомендації» (letters). Titles per locale below. */
@@ -73,24 +75,25 @@ export const documents: { key: string; kind: 'certificate' | 'recommendation'; s
 ];
 
 /**
- * «Звіти» of the old site, in its order. Only the 2025 report has a known file path; the others are
- * created without a file (the page shows «Файл ще не завантажено») — upload the PDFs in Strapi.
+ * «Звіти» of the old site, in its order. `file` = the PDF the client gave on 07.12.2026, shipped in
+ * cms/seed-assets/reports and attached by the content update `2026-12-07-report-files` (r2023c, b2023 and b2024
+ * have none yet: the page shows «Файл ще не завантажено» until an editor uploads one in Strapi).
  */
-export const reports: { key: string; year: number; isCorrection: boolean; docType: 'report' | 'balance'; publishedOn?: string; sourceUrl?: string }[] = [
-  { key: 'r2025', year: 2025, isCorrection: false, docType: 'report', publishedOn: '2026-04-30', sourceUrl: '/doc/zvit-prozorist-2025.pdf' },
-  { key: 'r2024c', year: 2024, isCorrection: true, docType: 'report', publishedOn: '2026-04-14' },
-  { key: 'r2024', year: 2024, isCorrection: false, docType: 'report', publishedOn: '2025-04-30' },
+export const reports: { key: string; year: number; isCorrection: boolean; docType: 'report' | 'balance'; publishedOn?: string; sourceUrl?: string; file?: string }[] = [
+  { key: 'r2025', year: 2025, isCorrection: false, docType: 'report', publishedOn: '2026-04-30', sourceUrl: '/doc/zvit-prozorist-2025.pdf', file: 'zvit-pro-prozorist-2025.pdf' },
+  { key: 'r2024c', year: 2024, isCorrection: true, docType: 'report', publishedOn: '2026-04-14', file: 'zvit-pro-prozorist-2024-utochnenyi.pdf' },
+  { key: 'r2024', year: 2024, isCorrection: false, docType: 'report', publishedOn: '2025-04-30', file: 'zvit-pro-prozorist-2024.pdf' },
   { key: 'b2024', year: 2024, isCorrection: false, docType: 'balance', publishedOn: '2025-04-30' },
   { key: 'r2023c', year: 2023, isCorrection: true, docType: 'report', publishedOn: '2026-04-14' },
-  { key: 'r2023', year: 2023, isCorrection: false, docType: 'report', publishedOn: '2024-04-18' },
+  { key: 'r2023', year: 2023, isCorrection: false, docType: 'report', publishedOn: '2024-04-18', file: 'zvit-pro-prozorist-2023.pdf' },
   { key: 'b2023', year: 2023, isCorrection: false, docType: 'balance', publishedOn: '2024-04-18' },
-  { key: 'r2022', year: 2022, isCorrection: false, docType: 'report', publishedOn: '2023-04-30' },
-  { key: 'b2022', year: 2022, isCorrection: false, docType: 'balance', publishedOn: '2023-04-30' },
-  { key: 'r2021', year: 2021, isCorrection: false, docType: 'report' },
-  { key: 'r2020c', year: 2020, isCorrection: true, docType: 'report' },
-  { key: 'r2020', year: 2020, isCorrection: false, docType: 'report' },
-  { key: 'r2019c', year: 2019, isCorrection: true, docType: 'report' },
-  { key: 'r2019', year: 2019, isCorrection: false, docType: 'report' },
+  { key: 'r2022', year: 2022, isCorrection: false, docType: 'report', publishedOn: '2023-04-30', file: 'zvit-pro-prozorist-2022.pdf' },
+  { key: 'b2022', year: 2022, isCorrection: false, docType: 'balance', publishedOn: '2023-04-30', file: 'finansova-zvitnist-2022.pdf' },
+  { key: 'r2021', year: 2021, isCorrection: false, docType: 'report', file: 'zvit-pro-prozorist-2021.pdf' },
+  { key: 'r2020c', year: 2020, isCorrection: true, docType: 'report', file: 'zvit-pro-prozorist-2020-utochnenyi.pdf' },
+  { key: 'r2020', year: 2020, isCorrection: false, docType: 'report', file: 'zvit-pro-prozorist-2020.pdf' },
+  { key: 'r2019c', year: 2019, isCorrection: true, docType: 'report', file: 'zvit-pro-prozorist-2019-utochnenyi.pdf' },
+  { key: 'r2019', year: 2019, isCorrection: false, docType: 'report', file: 'zvit-pro-prozorist-2019.pdf' },
 ];
 
 /** Auditor register numbers from «Ключові співробітники», by team order (structure.teamCount). */

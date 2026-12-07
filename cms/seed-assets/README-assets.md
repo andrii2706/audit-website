@@ -7,3 +7,28 @@ Files the CMS puts into its media library by itself (see `src/seed/updates.ts`).
   https://www.pexels.com/video/people-signing-an-agreement-6952021/ — Pexels License (free for commercial use,
   no attribution needed; https://www.pexels.com/license/). Prepared for the site: 1920×1080, no sound, slowed
   to 1.5×, the last second cross-fades into the first so the loop has no visible jump (18.5 s, ≈3.7 MB).
+
+- `hero-mining.mp4` — the home page video chosen by the client on 07.12.2026 (an open-pit mine from above), replaces
+  `hero-signing.mp4` via the content update `2026-12-07-hero-mining`. Source: Pexels video 8382429,
+  https://www.pexels.com/video/8382429/ — Pexels License. Prepared for the site: the first 20 s of the 4K original,
+  1920×1080, 30 fps, no sound, H.264 CRF 27, faststart (≈3.2 MB).
+
+- `services/<slug>.jpg` — one photo per audit service (field «Обкладинка», the home tiles; updates
+  `2026-12-07-service-photos` and `2026-12-07-service-photos-stock`). Free photos from Pexels (Pexels License: free
+  for commercial use, no attribution needed), chosen for each service on 07.12.2026, resized to max 1600 px
+  (very tall ones centre-cropped to 3:4). Pexels ids: obovyazkovyy-audyt 8296977, initsiatyvnyy-audyt 7888809,
+  perevirka-zvitu-diia-city 12899191, due-diligence 7821674, nadannia-vpevnenosti 8428059, uzghodzheni-protsedury
+  8293635, peredprodazhnyi-audyt 6814340, ohliad-promizhnoi-zvitnosti 7054380, audyt-neprybutkovykh-orhanizatsii
+  7156178, perevirka-zvitu-defence-city 3912981, taksonomiia-xbrl 5834234, pidhotovka-do-e-audytu 6779226,
+  audyt-dlia-nktspfr 5831251. To change a photo: Strapi → Послуга → «Обкладинка».
+
+- `industries/*.jpg` — photos for the home «Галузі» slider (update `2026-12-07-industry-photos`, map `INDUSTRY_PHOTOS`
+  in `src/seed/updates.ts`): ONUR Group pictures, with their permission (agro, production, road works, a
+  construction site, a quarry, a solar park).
+
+- `clients/*` — client logos from the client's old site (bp-audit.com.ua/images/…, file names as in
+  `legacy.clients[].sourceUrl`), white margins trimmed (07.12.2026). Update `2026-12-07-client-logos`.
+
+- `reports/*.pdf` — the client's transparency reports 2019–2025 (incl. the corrected 2019, 2020 and 2024 ones) and the
+  2022 financial statements, given on 07.12.2026, unchanged. Attached to the «Звіт про прозорість» entries by the content
+  update `2026-12-07-report-files` (map: `src/seed/legacy.ts`, `reports[].file`).

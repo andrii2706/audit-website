@@ -12,6 +12,7 @@ import type { Crumb } from '@/lib/breadcrumbs';
 import Breadcrumbs from './Breadcrumbs';
 import Glyph from './Glyph';
 import './person.css';
+import './svc-photo.css';
 
 /** Building blocks of the editorial design (concept.css). Server-safe: no hooks. */
 
@@ -94,15 +95,24 @@ export function PageHead({
 }
 
 /** Service tile: number, badge, glyph, title (+ excerpt on list pages); dark on hover. */
-export function SvcCard({ locale, s, i, withExcerpt = false }: { locale: Locale; s: Pick<Service, 'slug' | 'title' | 'excerpt' | 'badge'>; i: number; withExcerpt?: boolean }) {
+/**
+ * Service tile. With `photo` (the home grid, client 07.12.2026) the photo fills the tile under a navy shade and the
+ * texts turn white (svc-photo.css); otherwise a glyph.
+ */
+export function SvcCard({ locale, s, i, withExcerpt = false, photo }: { locale: Locale; s: Pick<Service, 'slug' | 'title' | 'excerpt' | 'badge'>; i: number; withExcerpt?: boolean; photo?: string | null }) {
   return (
     <li>
-      <Link className={cx('svc', withExcerpt && 'svc-row')} href={`/${locale}/services/${s.slug}`}>
+      <Link className={cx('svc', withExcerpt && 'svc-row', photo && 'svc-photo')} href={`/${locale}/services/${s.slug}`}>
+        {photo && (
+          <span className="svc-img skeleton" aria-hidden="true">
+            <FadeImage src={photo} alt="" fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover" />
+          </span>
+        )}
         <div className="row-between">
           <span className="mono muted svc-n">( {num(i)} )</span>
           {s.badge && <span className="badge badge-lime">{s.badge}</span>}
         </div>
-        <Glyph i={i} className="svc-glyph" />
+        {!photo && <Glyph i={i} className="svc-glyph" />}
         <div className="svc-foot">
           {withExcerpt ? (
             <div>

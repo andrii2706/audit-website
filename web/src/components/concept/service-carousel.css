@@ -1,0 +1,75 @@
+/*
+ * Audit services photo slider on the home page (ServiceCarousel.tsx, Embla, 07.12.2026): the service's photo under a
+ * navy gradient, number and badge on top, title + 2-line text + «Детальніше» button at the bottom. White text on the
+ * gradient in both themes; button = the brand cyan with navy text (palette B), --lime in the other palettes.
+ */
+@layer components {
+  .scar { --gap: 12px; margin-top: 40px; }
+  /* Room for the hovered slide's lift and the focus ring inside the clipped viewport. */
+  .scar-viewport { overflow: hidden; margin: -8px -6px; padding: 8px 6px; }
+  /* Spacing as padding inside each slide, not flex `gap`: with `loop` Embla moves the slides that wrap around by their
+     own width, and a flex gap is not part of it — the wrapped slide then overlapped its neighbour (07.12.2026). */
+  .scar-track { display: flex; margin: 0 0 0 calc(var(--gap) * -1); padding: 0; list-style: none; touch-action: pan-y pinch-zoom; }
+  /* Phones: one slide and the edge of the next; tablets ~1.6; desktop ~2.2. */
+  .scar-slide { flex: 0 0 88%; min-width: 0; padding-left: var(--gap); }
+  @media (min-width: 640px) { .scar-slide { flex-basis: 62%; } }
+  @media (min-width: 1024px) { .scar { --gap: 16px; } .scar-slide { flex-basis: 46%; } }
+
+  .scar-card {
+    position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between;
+    aspect-ratio: 4 / 5; overflow: hidden; border-radius: 24px; color: #fff; text-decoration: none; cursor: pointer;
+    background: var(--brand-navy, #0d0d3e);
+  }
+  @media (min-width: 640px) { .scar-card { aspect-ratio: 4 / 3; border-radius: 28px; } }
+  /* Slides that are not links (industries): no pointer, no zoom. */
+  .scar-static { cursor: default; }
+  .scar-static:hover .scar-photo img { scale: none; }
+  .scar-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .scar-photo { position: absolute; inset: 0; z-index: -2; }
+  .scar-photo img { transition: scale 1.2s var(--ease); }
+  .scar-card:hover .scar-photo img { scale: 1.05; }
+  .scar-nophoto { display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 70% 30%, #1c1c60, #08082a); color: rgba(255, 255, 255, .5); }
+  .scar-glyph { width: 140px; height: 140px; }
+  .scar-shade {
+    position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(180deg, rgba(13, 13, 62, .45) 0%, rgba(13, 13, 62, 0) 28%, rgba(13, 13, 62, .15) 45%, rgba(13, 13, 62, .88) 100%);
+  }
+
+  .scar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 20px 0; }
+  .scar-num { font-size: 13px; color: rgba(255, 255, 255, .85); }
+  .scar-body { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 0 20px 22px; }
+  @media (min-width: 640px) { .scar-top { padding: 22px 28px 0; } .scar-body { padding: 0 28px 28px; } }
+  .scar-title { font-size: clamp(22px, 2.2vw, 30px); line-height: 1.15; font-weight: 500; text-wrap: balance; }
+  .scar-ex {
+    max-width: 520px; font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .82);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .scar-btn {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; padding: 0 20px; border-radius: 999px;
+    background: var(--lime); color: var(--brand-navy, var(--ink)); font-size: 15px; font-weight: 500;
+    transition: background-color .25s, translate .3s var(--ease);
+  }
+  .scar-card:hover .scar-btn { background: #fff; }
+  .scar-card:hover .scar-btn > span { display: inline-block; translate: 4px 0; transition: translate .3s var(--ease); }
+
+  .scar-controls { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; }
+  .scar-dots { display: flex; flex-wrap: wrap; gap: 6px; }
+  .scar-dot { position: relative; width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: var(--line-strong); cursor: pointer; transition: width .35s var(--ease), background-color .3s; }
+  /* A bigger hit area than the visible dot. */
+  .scar-dot::after { content: ""; position: absolute; inset: -12px -4px; }
+  .scar-dot[aria-current="true"] { width: 28px; background: var(--accent); }
+  .scar-dot:focus-visible, .scar-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .scar-arrows { display: flex; gap: 8px; }
+  .scar-arrow {
+    display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%;
+    border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); cursor: pointer; transition: border-color .2s, background-color .2s, opacity .2s;
+  }
+  .scar-arrow:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+  .scar-arrow:disabled { opacity: .35; cursor: default; }
+  .scar-all { display: flex; justify-content: center; margin: 32px 0 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .scar-photo img, .scar-dot, .scar-btn { transition: none; }
+    .scar-card:hover .scar-photo img { scale: none; }
+  }
+}

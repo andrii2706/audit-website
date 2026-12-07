@@ -11,6 +11,7 @@ import HomeHero from '@/components/concept/HomeHero';
 import { Arrow, FaqList, Label, MapCard, memberAnchor, PersonCard, PostCard, ShieldMark, SvcCard, UpRight, num } from '@/components/concept/parts';
 import ScrollWords from '@/components/concept/ScrollWords';
 import Story from '@/components/concept/Story';
+import ServiceCarousel from '@/components/concept/ServiceCarousel';
 import WhyReasons from '@/components/concept/WhyReasons';
 import { isLocale } from '@/i18n/config';
 import { plural, t } from '@/i18n/format';
@@ -182,7 +183,7 @@ export default async function HomePage({ params }: Props) {
                     <li key={cl.documentId}>
                       <span className="logo-tile">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {logo ? <img src={logo} alt={cl.name} loading="lazy" draggable={false} style={{ maxHeight: 32, width: 'auto', filter: 'grayscale(1)', opacity: 0.8 }} /> : cl.name}
+                        {logo ? <img className="logo-img" src={logo} alt={cl.name} loading="lazy" draggable={false} /> : cl.name}
                       </span>
                     </li>
                   );
@@ -198,8 +199,10 @@ export default async function HomePage({ params }: Props) {
         <div className="wrap">
           <Label>{s.services}</Label>
           <h2 id="svc-title" className="display h2 c-center">{home?.servicesTitle || dict.pages.servicesTitle}</h2>
+          {/* The 7 home picks + «all services» as tiles again (client 07.12.2026: «зроби таким як були в попередніх
+              версіях», the photo slider is gone), each with the service's photo (Strapi `cover`). */}
           <ul className="svc-grid">
-            {featured.slice(0, 7).map((sv, i) => <SvcCard key={sv.documentId} locale={locale} s={sv} i={i} />)}
+            {featured.slice(0, 7).map((sv, i) => <SvcCard key={sv.documentId} locale={locale} s={sv} i={i} photo={mediaUrl(sv.cover ?? null)} />)}
             <li>
               <Link className="svc svc-all" href={`/${locale}/services`}>
                 <span className="mono svc-n">( {allServices.length} )</span>
@@ -296,11 +299,12 @@ export default async function HomePage({ params }: Props) {
           <div className="wrap">
             <Label>{s.industries}</Label>
             <h2 id="ind-title" className="display h2 c-center">{home.industriesTitle}</h2>
-            <ul className="tags">
-              {home.industries.map((it, i) => (
-                <li key={it.id} className="tag"><span className="mono">{num(i)}</span><span>{it.text}</span></li>
-              ))}
-            </ul>
+            {/* A photo slider like the services (client 07.12.2026: «фотки для галузей … як степер»); not links. */}
+            <ServiceCarousel
+              locale={locale}
+              label={home.industriesTitle || s.industries}
+              services={home.industries.map((it) => ({ documentId: `ind-${it.id}`, title: it.text, photo: mediaUrl(it.image ?? null) }))}
+            />
           </div>
         </section>
       )}

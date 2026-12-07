@@ -53,4 +53,20 @@ describe('HomeHero picture', () => {
     observed(false);
     expect(pause).toHaveBeenCalled();
   });
+
+  it('starts on the first scroll or tap when the browser refused to autoplay; and once loaded', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValueOnce(new Error('NotAllowedError')).mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockReturnValue(true);
+    const { container, unmount } = render(<HomeHero {...props} videoSrc="http://cms.test/uploads/plant.mp4" />);
+    observed(true);
+    await Promise.resolve(); await Promise.resolve();
+    expect(play).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event('scroll'));
+    expect(play).toHaveBeenCalledTimes(2);
+    window.dispatchEvent(new Event('scroll')); // listeners are gone after the retry
+    expect(play).toHaveBeenCalledTimes(2);
+    container.querySelector('video')!.dispatchEvent(new Event('canplay'));
+    expect(play).toHaveBeenCalledTimes(3);
+    unmount();
+  });
 });

@@ -6,3 +6,12 @@
   .marquee.is-live img { -webkit-user-drag: none; pointer-events: none; }
   .marquee:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 20px; }
 }
+
+/* Client logos (07.12.2026: «логотипи … щоб було красиво»): in colour, on white plates in both themes (they were made
+   for white), all of one visual size. */
+@layer components {
+  .logo-tile:has(.logo-img) { min-width: 180px; padding: 0 24px; background: #fff; border-color: color-mix(in srgb, var(--line) 70%, transparent); }
+  .logo-img { display: block; width: auto; height: auto; max-width: 140px; max-height: 48px; object-fit: contain; }
+  :root[data-theme="dark"] .logo-tile:has(.logo-img) { background: #fff; border-color: transparent; }
+  @media (min-width: 640px) { .logo-img { max-width: 160px; max-height: 52px; } }
+}

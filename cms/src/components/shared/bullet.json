@@ -3,6 +3,7 @@
   "info": { "displayName": "Рядок списку", "icon": "check" },
   "options": {},
   "attributes": {
-    "text": { "type": "string", "required": true }
+    "text": { "type": "string", "required": true },
+    "image": { "type": "media", "multiple": false, "allowedTypes": ["images"] }
   }
 }

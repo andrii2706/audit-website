@@ -24,6 +24,7 @@ const ABOUT = 'api::about-page.about-page' as any;
 const CAREER = 'api::career-page.career-page' as any;
 const GLOBAL = 'api::global.global' as any;
 const ARTICLE = 'api::article.article' as any;
+const REPORT = 'api::transparency-report.transparency-report' as any;
 const STORE_KEY = 'content-updates';
 
 type Strapi = Core.Strapi;
@@ -184,36 +185,272 @@ async function noBiographies(strapi: Strapi): Promise<string[]> {
   return [`biographies removed: ${n}`];
 }
 
-/** The hero video shipped with the code (cms/seed-assets, see its README for the source and licence). */
+/**
+ * The hero video shipped with the code (cms/seed-assets, see its README for the source and licence). Client 07.12.2026:
+ * a mining site instead of the contract signing — MINING_VIDEO, swapped in by `2026-12-07-hero-mining` (registered
+ * once `hero-mining.mp4` is in seed-assets; it replaces only the shipped signing video).
+ */
 export const HERO_VIDEO = { file: 'hero-signing.mp4', alt: { uk: 'Підписання договору', en: 'Signing an agreement' } };
+export const MINING_VIDEO = { file: 'hero-mining.mp4', alt: { uk: 'Кар\u2019єр з висоти', en: 'An open-pit mine from above' } };
+const PREVIOUS_HERO_VIDEOS = ['hero-signing.mp4'];
 
 /**
  * Puts the shipped hero video into the media library and onto the home page, unless an editor already chose one.
  * The file isn't in the database or in cms/public/uploads (neither is deployed), so every database, local or on the
  * server, gets it this way.
  */
+/**
+ * Puts a file from cms/seed-assets into the media library and returns it. The upload service may move the file it
+ * gets, so it gets a copy. A missing file throws: the update fails loudly and is retried on the next start.
+ */
+async function uploadSeedAsset(strapi: Strapi, rel: string, mimetype: string, alt: string): Promise<any> {
+  const src = path.join(strapi.dirs.app.root, 'seed-assets', rel);
+  if (!fs.existsSync(src)) throw new Error(`${src} not found`);
+  const name = path.basename(rel);
+  const tmp = path.join(os.tmpdir(), `bp-${Date.now()}-${name}`);
+  fs.copyFileSync(src, tmp);
+  try {
+    const [file]: any[] = await strapi.plugin('upload').service('upload').upload({
+      data: { fileInfo: { name, alternativeText: alt } },
+      files: { filepath: tmp, originalFilename: name, mimetype, size: fs.statSync(tmp).size } as any,
+    });
+    return file;
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+}
+
 async function heroVideo(strapi: Strapi): Promise<string[]> {
   const home = await strapi.documents(HOME).findFirst({ locale: 'uk', populate: { heroVideo: true } } as any);
   if (!home) return ['no home page yet'];
   if (home.heroVideo) return ['home page already has a video, kept'];
-  const src = path.join(strapi.dirs.app.root, 'seed-assets', HERO_VIDEO.file);
-  if (!fs.existsSync(src)) throw new Error(`${src} not found`);
-  // The upload service may move the file it gets, so it gets a copy.
-  const tmp = path.join(os.tmpdir(), `bp-${Date.now()}-${HERO_VIDEO.file}`);
-  fs.copyFileSync(src, tmp);
-  try {
-    const [file]: any[] = await strapi.plugin('upload').service('upload').upload({
-      data: { fileInfo: { name: HERO_VIDEO.file, alternativeText: HERO_VIDEO.alt.uk } },
-      files: { filepath: tmp, originalFilename: HERO_VIDEO.file, mimetype: 'video/mp4', size: fs.statSync(tmp).size } as any,
-    });
-    for (const locale of LOCALES) {
-      const doc = await strapi.documents(HOME).findFirst({ locale } as any);
-      if (doc) await save(strapi, HOME, doc.documentId, locale, { heroVideo: file.id });
-    }
-    return [`home page video: ${HERO_VIDEO.file}`];
-  } finally {
-    fs.rmSync(tmp, { force: true });
+  const file = await uploadSeedAsset(strapi, HERO_VIDEO.file, 'video/mp4', HERO_VIDEO.alt.uk);
+  for (const locale of LOCALES) {
+    const doc = await strapi.documents(HOME).findFirst({ locale } as any);
+    if (doc) await save(strapi, HOME, doc.documentId, locale, { heroVideo: file.id });
   }
+  return [`home page video: ${HERO_VIDEO.file}`];
+}
+
+/** Client 07.12.2026: the mining video replaces the shipped signing video (an editor's own choice stays). */
+export async function heroMining(strapi: Strapi): Promise<string[]> {
+  const home = await strapi.documents(HOME).findFirst({ locale: 'uk', populate: { heroVideo: true } } as any);
+  if (!home) return ['no home page yet'];
+  const current = home.heroVideo as { name?: string } | null;
+  if (current && !PREVIOUS_HERO_VIDEOS.includes(current.name ?? '')) return [`home page video «${current.name}» kept`];
+  const file = await uploadSeedAsset(strapi, MINING_VIDEO.file, 'video/mp4', MINING_VIDEO.alt.uk);
+  for (const locale of LOCALES) {
+    const doc = await strapi.documents(HOME).findFirst({ locale } as any);
+    if (doc) await save(strapi, HOME, doc.documentId, locale, { heroVideo: file.id });
+  }
+  return [`home page video: ${MINING_VIDEO.file}`];
+}
+
+/** Service photos shipped in cms/seed-assets/services/<slug>.jpg (client 07.12.2026; free Pexels photos since the evening, see servicePhotosStock). */
+export const SERVICE_PHOTOS_DIR = 'services';
+
+/**
+ * Client 07.12.2026: every audit service has a photo (the home slider shows it with the short text and a button).
+ * Puts `seed-assets/services/<slug>.jpg` onto the service's `cover` unless it already has one; services without a
+ * shipped photo are listed and left alone.
+ */
+export async function servicePhotos(strapi: Strapi): Promise<string[]> {
+  const dir = path.join(strapi.dirs.app.root, 'seed-assets', SERVICE_PHOTOS_DIR);
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f)) : [];
+  let attached = 0;
+  let kept = 0;
+  const missing: string[] = [];
+  for (const f of files) {
+    const slug = f.replace(/\.jpe?g$/i, '');
+    const doc = await strapi.documents(SVC).findFirst({ locale: 'uk', filters: { slug }, populate: { cover: true } } as any);
+    if (!doc) {
+      missing.push(slug);
+      continue;
+    }
+    if (doc.cover) {
+      kept++;
+      continue;
+    }
+    const file = await uploadSeedAsset(strapi, `${SERVICE_PHOTOS_DIR}/${f}`, 'image/jpeg', doc.title);
+    for (const locale of LOCALES) {
+      const loc = await strapi.documents(SVC).findOne({ documentId: doc.documentId, locale } as any);
+      if (loc) await save(strapi, SVC, doc.documentId, locale, { cover: file.id });
+    }
+    attached++;
+  }
+  return [`service photos attached: ${attached}`, ...(kept ? [`kept editors' photos: ${kept}`] : []), ...(missing.length ? [`no such service: ${missing.join(', ')}`] : [])];
+}
+
+/**
+ * Client 07.12.2026 (evening): the services get photos that fit them (free Pexels photos, large) instead of ONUR's
+ * industry pictures, which now stay only in «Галузі». The new files replaced the old ones in seed-assets/services under
+ * the same names, so a cover still holding the previously shipped file (same name, other size) is swapped; an empty
+ * cover gets the photo; a cover an editor chose (another name) stays.
+ */
+export async function servicePhotosStock(strapi: Strapi): Promise<string[]> {
+  const dir = path.join(strapi.dirs.app.root, 'seed-assets', SERVICE_PHOTOS_DIR);
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f)) : [];
+  let replaced = 0;
+  let kept = 0;
+  for (const f of files) {
+    const slug = f.replace(/\.jpe?g$/i, '');
+    const doc = await strapi.documents(SVC).findFirst({ locale: 'uk', filters: { slug }, populate: { cover: true } } as any);
+    if (!doc) continue;
+    const cover = doc.cover as { name?: string; size?: number } | null;
+    const kb = fs.statSync(path.join(dir, f)).size / 1000;
+    if (cover && (cover.name !== f || Math.abs((cover.size ?? 0) - kb) < 1)) {
+      kept++;
+      continue;
+    }
+    const file = await uploadSeedAsset(strapi, `${SERVICE_PHOTOS_DIR}/${f}`, 'image/jpeg', doc.title);
+    for (const locale of LOCALES) {
+      const loc = await strapi.documents(SVC).findOne({ documentId: doc.documentId, locale } as any);
+      if (loc) await save(strapi, SVC, doc.documentId, locale, { cover: file.id });
+    }
+    replaced++;
+  }
+  return [`service photos set: ${replaced}`, ...(kept ? [`kept: ${kept}`] : [])];
+}
+
+/**
+ * Client 07.12.2026: «фотки для галузей … як степер». Photos (ONUR Group, with permission) for the home «Галузі»
+ * slider, by the brief's industry text (uk); null = none shipped (an editor uploads one). Files in seed-assets/industries.
+ */
+export const INDUSTRY_PHOTOS: Record<string, string | null> = {
+  'Харчова промисловість': 'agro.jpg',
+  'Легка та важка промисловість': 'production.jpg',
+  'Будівництво доріг': 'roads.jpg',
+  'Житлове, комерційне будівництво та нерухомість': 'construction.jpg',
+  'Сфера ІТ': null,
+  'Видобування': 'mining.jpg',
+  'Відновлювальна енергетика': 'energy.jpg',
+  'Охорона здоров\u2019я': null,
+  'Діяльність професійних учасників ринку цінних паперів': null,
+};
+export const INDUSTRY_PHOTOS_DIR = 'industries';
+
+/**
+ * Puts the shipped industry photos onto the home page's «Галузі» rows (field «Зображення» of each row). The uk row is
+ * found by its text; the en list is parallel (same position). A row that already has a picture keeps it; texts are kept
+ * as they are.
+ */
+export async function industryPhotos(strapi: Strapi): Promise<string[]> {
+  const uk = await strapi.documents(HOME).findFirst({ locale: 'uk', populate: { industries: { populate: { image: true } } } } as any);
+  if (!uk?.industries?.length) return ['no industries on the home page'];
+  const uploaded = new Map<string, number>();
+  const photoAt = async (i: number): Promise<number | null> => {
+    const f = INDUSTRY_PHOTOS[uk.industries[i]?.text?.trim()];
+    if (!f) return null;
+    if (!uploaded.has(f)) {
+      const file = await uploadSeedAsset(strapi, `${INDUSTRY_PHOTOS_DIR}/${f}`, 'image/jpeg', uk.industries[i].text);
+      uploaded.set(f, file.id);
+    }
+    return uploaded.get(f)!;
+  };
+  let set = 0;
+  for (const locale of LOCALES) {
+    const doc = locale === 'uk' ? uk : await strapi.documents(HOME).findFirst({ locale, populate: { industries: { populate: { image: true } } } } as any);
+    if (!doc?.industries?.length) continue;
+    const rows: { text: string; image: number | null }[] = [];
+    let changed = false;
+    for (const [i, row] of (doc.industries as any[]).entries()) {
+      const own = row.image?.id ?? null;
+      const shipped = own ? null : await photoAt(i);
+      if (shipped) changed = true;
+      rows.push({ text: row.text, image: own ?? shipped });
+    }
+    if (!changed) continue;
+    await save(strapi, HOME, doc.documentId, locale, { industries: rows });
+    set++;
+  }
+  return [`industry photos: ${uploaded.size} files, ${set} languages updated`];
+}
+
+/** Client logos shipped in cms/seed-assets/clients/<file name of legacy.clients[].sourceUrl> (from the old site, white margins trimmed). */
+export const CLIENT_LOGOS_DIR = 'clients';
+const CLIENT = 'api::client-logo.client-logo' as any;
+
+/**
+ * Client 07.12.2026: «логотипи компаній, які співпрацюють». The «Нам довіряють» entries were seeded with names only
+ * (the images were on the old site, `npm run import-media`). Puts each shipped logo onto its entry (found by name)
+ * unless it already has one; logos that aren't shipped are listed and left alone.
+ */
+export async function clientLogos(strapi: Strapi): Promise<string[]> {
+  const dir = path.join(strapi.dirs.app.root, 'seed-assets', CLIENT_LOGOS_DIR);
+  let attached = 0;
+  let kept = 0;
+  const missing: string[] = [];
+  let added = 0;
+  for (const [k, c] of legacy.clients.entries()) {
+    const f = path.basename(c.sourceUrl);
+    if (!fs.existsSync(path.join(dir, f))) {
+      missing.push(f);
+      continue;
+    }
+    let doc = await strapi.documents(CLIENT).findFirst({ locale: 'uk', filters: { name: c.name }, populate: { logo: true } } as any);
+    if (doc?.logo) {
+      kept++;
+      continue;
+    }
+    const mimetype = /\.png$/i.test(f) ? 'image/png' : /\.gif$/i.test(f) ? 'image/gif' : 'image/jpeg';
+    const file = await uploadSeedAsset(strapi, `${CLIENT_LOGOS_DIR}/${f}`, mimetype, c.name);
+    if (!doc) {
+      // A client the seed didn't have yet (WIG, added 07.12.2026): created in both languages, at the end of the strip.
+      doc = await strapi.documents(CLIENT).create({ locale: 'uk', data: { name: c.name, sourceUrl: c.sourceUrl, order: k + 1, logo: file.id } } as any);
+      for (const locale of LOCALES.filter((l) => l !== 'uk')) {
+        await save(strapi, CLIENT, doc!.documentId, locale, { name: c.name, sourceUrl: c.sourceUrl, order: k + 1, logo: file.id });
+      }
+      added++;
+      continue;
+    }
+    for (const locale of LOCALES) {
+      const loc = await strapi.documents(CLIENT).findOne({ documentId: doc.documentId, locale } as any);
+      if (loc) await save(strapi, CLIENT, doc.documentId, locale, { logo: file.id });
+    }
+    attached++;
+  }
+  return [
+    `client logos attached: ${attached}`,
+    ...(added ? [`clients added: ${added}`] : []),
+    ...(kept ? [`kept editors' logos: ${kept}`] : []),
+    ...(missing.length ? [`not shipped: ${missing.join(', ')}`] : []),
+  ];
+}
+
+/**
+ * Client, 07.12.2026: the transparency reports (2019–2025, incl. the corrected 2019, 2020 and 2024 ones) and the
+ * 2022 financial statements as PDFs, shipped in cms/seed-assets/reports (`legacy.reports[].file`). Each goes onto its
+ * report entry (found by year, correction flag and type) unless that entry already has a file — an editor's upload
+ * always stays. Unpublished entries are left alone; deleted ones aren't re-created.
+ */
+async function reportFiles(strapi: Strapi): Promise<string[]> {
+  let attached = 0;
+  let kept = 0;
+  const skipped: string[] = [];
+  for (const r of legacy.reports) {
+    if (!r.file) continue;
+    const doc = await strapi.documents(REPORT).findFirst({
+      locale: 'uk',
+      status: 'published',
+      filters: { year: r.year, isCorrection: r.isCorrection, docType: r.docType },
+      populate: { file: true },
+    } as any);
+    if (!doc) {
+      skipped.push(r.key);
+      continue;
+    }
+    if (doc.file) {
+      kept++;
+      continue;
+    }
+    const file = await uploadSeedAsset(strapi, `reports/${r.file}`, 'application/pdf', legacy.LEGACY.uk.reports[r.key]);
+    for (const locale of LOCALES) {
+      const loc = await strapi.documents(REPORT).findOne({ documentId: doc.documentId, locale, status: 'published' } as any);
+      if (loc) await save(strapi, REPORT, doc.documentId, locale, { file: file.id });
+    }
+    attached++;
+  }
+  return [`report files attached: ${attached}`, ...(kept ? [`kept editors' files: ${kept}`] : []), ...(skipped.length ? [`no published entry: ${skipped.join(', ')}`] : [])];
 }
 
 /**
@@ -301,6 +538,12 @@ export const CONTENT_UPDATES: ContentUpdate[] = [
   { id: '2026-11-27-no-bios', run: noBiographies },
   { id: '2026-11-27-hero-video', run: heroVideo },
   { id: '2026-11-27-brief-verbatim', run: briefVerbatim },
+  { id: '2026-12-07-report-files', run: reportFiles },
+  { id: '2026-12-07-hero-mining', run: heroMining },
+  { id: '2026-12-07-service-photos', run: servicePhotos },
+  { id: '2026-12-07-industry-photos', run: industryPhotos },
+  { id: '2026-12-07-service-photos-stock', run: servicePhotosStock },
+  { id: '2026-12-07-client-logos', run: clientLogos },
 ];
 
 /** Runs every update this database hasn't had yet (after the seed, so a fresh database is marked as up to date too). */

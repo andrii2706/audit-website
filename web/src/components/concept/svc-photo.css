@@ -1,0 +1,23 @@
+/*
+ * Home service tiles with a photo (SvcCard `photo`, client 07.12.2026: the tiles of before, «з відповідними фото,
+ * чіткими»). The photo fills the tile under a navy shade (darker at the bottom, where the title is); number, badge,
+ * title and arrow white in both themes. Hover: the usual lift, the photo zooms a little.
+ */
+@layer components {
+  .svc.svc-photo { isolation: isolate; overflow: hidden; border-color: transparent; background: var(--brand-navy, #0d0d3e); color: #fff; }
+  .svc-photo .svc-img { position: absolute; inset: 0; z-index: -2; }
+  .svc-photo .svc-img img { transition: scale 1s var(--ease); }
+  .svc-photo::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(13, 13, 62, .55) 0%, rgba(13, 13, 62, .05) 32%, rgba(13, 13, 62, .2) 55%, rgba(13, 13, 62, .9) 100%);
+  }
+  .svc-photo .svc-n { color: rgba(255, 255, 255, .85); }
+  /* The title stands in the gap left by the glyph: push the footer down. */
+  .svc-photo .svc-foot { margin-top: auto; }
+  .svc-photo .svc-foot h3 { font-weight: 500; text-shadow: 0 1px 12px rgba(0, 0, 0, .35); }
+  .svc.svc-photo:hover { background: var(--brand-navy, #0d0d3e); color: #fff; }
+  .svc-photo:hover .svc-n { color: #fff; }
+  .svc-photo:hover .svc-img img { scale: 1.06; }
+  :root[data-theme="dark"] .svc.svc-photo, :root[data-theme="dark"] .svc.svc-photo:hover { background: var(--brand-navy, #0d0d3e); color: #fff; }
+  @media (prefers-reduced-motion: reduce) { .svc-photo .svc-img img { transition: none; } .svc-photo:hover .svc-img img { scale: none; } }
+}

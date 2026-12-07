@@ -1,0 +1,37 @@
+/*
+ * Home hero picture (HomeHero.tsx). Client 07.12.2026: «як на fintex … з крапочки відос збільшується до великого».
+ * - Pinned scene (window ≥ 500px tall, motion allowed): at rest a 16px dot 40px under the heading (DOT / DOT_GAP in
+ *   HomeHero); while the hero is pinned it opens to the whole screen. Before hydration this file draws the same dot in
+ *   the flow (the hero already one screen tall), then `.hero--scene` takes over at the same place: the pinned rules of
+ *   concept.css without their clip-path, the window drawn with transforms set from JS.
+ * - Short windows and reduced motion: a square rounded card under the heading, the video plays in it.
+ */
+@layer components {
+  .hero .media-foot { font-size: 13px; }
+
+  /* Static: the square card. */
+  .hero:not(.hero--scene) { height: auto; overflow: visible; }
+  .hero:not(.hero--scene) .hero-stage { position: static; inset: auto; clip-path: none; pointer-events: auto; padding: 8px 16px 0; }
+  .hero:not(.hero--scene) .hero-stage .media {
+    width: min(640px, 100%); aspect-ratio: 1 / 1; min-height: 0; height: auto; margin-inline: auto; border-radius: 28px;
+  }
+  .hero:not(.hero--scene) .media-title { display: none; }
+  .hero:not(.hero--scene) .hero-stage .media-in { justify-content: flex-end; padding: 24px; max-width: none; }
+  @media (min-width: 640px) {
+    .hero:not(.hero--scene) .hero-stage { padding-inline: 24px; }
+    .hero:not(.hero--scene) .hero-stage .media { border-radius: 36px; }
+    .hero:not(.hero--scene) .hero-stage .media-in { padding: 32px; }
+  }
+
+  /* Where the scene will run: the dot, until HomeHero has started it. */
+  @media (min-height: 500px) and (prefers-reduced-motion: no-preference) {
+    .hero:not(.hero--scene) { min-height: 100svh; }
+    .hero:not(.hero--scene) .hero-stage { padding: 40px 0 0; }
+    .hero:not(.hero--scene) .hero-stage .media { width: 16px; height: 16px; aspect-ratio: auto; border-radius: 0; }
+    .hero:not(.hero--scene) .hero-stage .media-in { display: none; }
+  }
+
+  .hero.hero--scene .hero-stage { clip-path: none; }
+  .hero.hero--scene .hero-stage .media { border-radius: 0; transform-origin: 0 0; will-change: transform; contain: paint; }
+  .hero.hero--scene .media-video, .hero.hero--scene .media-canvas, .hero.hero--scene .media-shade { will-change: transform; }
+}

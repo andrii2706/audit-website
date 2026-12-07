@@ -19,7 +19,7 @@ export const ADMIN_LABELS: Record<string, Label> = {
   value: 'Значення',
   url: 'Посилання',
   image: 'Зображення',
-  cover: ['Обкладинка', 'Горизонтальне фото, бажано 1600×900 px.'],
+  cover: ['Обкладинка', 'Горизонтальне фото, бажано 1600×900 px. У послуг — фото слайда на головній.'],
   photo: ['Фото', 'Портретне фото, бажано не менше 800 px завширшки.'],
   logo: 'Логотип',
   file: ['Файл', 'PDF-документ, який відкривається на сайті.'],
@@ -185,6 +185,7 @@ export const ADMIN_LABELS: Record<string, Label> = {
  * (labels an admin typed by hand are never touched).
  */
 export const PREVIOUS_LABELS: Record<string, string[]> = {
+  cover: ['Горизонтальне фото, бажано 1600×900 px.'],
   enabled: ['Захист увімкнено', 'Головний перемикач: вимкнено = усі блокування нижче вимикаються.'],
   blockCopy: ['Заборонити виділення і копіювання тексту'],
   blockContextMenu: ['Заборонити меню правої кнопки миші'],

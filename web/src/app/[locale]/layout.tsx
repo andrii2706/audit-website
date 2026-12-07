@@ -6,7 +6,6 @@ import '../globals.css';
 import '../concept.css';
 import SiteFooter from '@/components/concept/SiteFooter';
 import SiteHeader from '@/components/concept/SiteHeader';
-import PaletteSwitcher, { PaletteBoot } from '@/components/concept/PaletteSwitcher';
 import ScrollToTop from '@/components/ScrollToTop';
 import ContentProtection from '@/components/ContentProtection';
 import { protectionTokens, resolveProtection } from '@/lib/protection';
@@ -59,11 +58,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Palette of the site: B (graphite, default), C (warm) or O (the colours of the client's current site).
- * NEXT_PUBLIC_PALETTE_SWITCHER=0 hides the demo switcher.
+ * One palette: B with the client's brand colours (accent #14c0dc, dark theme #0d0d3e — brand-colors.css). The demo
+ * switcher and the palettes C and O were removed on 07.12.2026 («забери палітри»).
  */
-const PALETTE = ['c', 'o'].includes(process.env.NEXT_PUBLIC_PALETTE ?? '') ? process.env.NEXT_PUBLIC_PALETTE : 'b';
-const SHOW_SWITCHER = process.env.NEXT_PUBLIC_PALETTE_SWITCHER !== '0';
+const PALETTE = 'b';
 
 export const viewport: Viewport = { themeColor: '#1c2128', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
@@ -91,8 +89,6 @@ export default async function LocaleLayout({ children, params }: Props) {
         <noscript>
           <style>{'img[data-fade]{opacity:1!important}'}</style>
         </noscript>
-        {/* The visitor's palette choice from the demo switcher, applied before the first paint. */}
-        {SHOW_SWITCHER && <PaletteBoot />}
         <NavProgress label={dict.common.loading} />
         <a href="#main" className="sr-only z-50 rounded-full bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
           {dict.nav.skip}
@@ -100,7 +96,6 @@ export default async function LocaleLayout({ children, params }: Props) {
         <SiteHeader locale={locale} dict={dict} global={global} />
         <main id="main" tabIndex={-1} className="outline-none">{children}</main>
         <SiteFooter locale={locale} dict={dict} global={global} categories={categories} ctaTitle={home?.ctaTitle} />
-        {SHOW_SWITCHER && <PaletteSwitcher labels={{ palette: dict.concept.palette, b: dict.concept.paletteB, c: dict.concept.paletteC, o: (dict.concept as { paletteO?: string }).paletteO }} />}
         <ScrollToTop label={dict.common.toTop} />
         {protection.enabled && (
           <ContentProtection copy={protection.blockCopy} menu={protection.blockContextMenu} images={protection.blockImageSaving} keys={protection.blockShortcuts} contacts={protection.allowContactCopy} sourceLabel={dict.common.copySource} />

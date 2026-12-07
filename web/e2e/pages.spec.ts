@@ -76,22 +76,12 @@ test('client logos: pause on hover, drag and swipe sideways', async ({ page, isM
   expect((((kk - k) % half) + half) % half).toBeGreaterThan(50);
 });
 
-test('the chosen palette survives a language switch and a reload', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error' && /script tag/i.test(m.text())) errors.push(m.text()); });
+test('one palette with the brand colours, no palette switcher (07.12.2026)', async ({ page }) => {
   await page.goto('/uk/about');
-  const pal = page.locator('.pal');
-  test.skip(!(await pal.count()), 'palette switcher is off in this build');
-  await pal.getByRole('button', { name: /^C/ }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'c');
-  // client-side switch to English: the [locale] layout renders anew with the default palette
-  await page.locator('a[hreflang="en"]').first().dispatchEvent('click');
-  await expect(page).toHaveURL(/\/en\/about$/);
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'c');
-  await expect(pal.getByRole('button', { name: /^C/ })).toHaveAttribute('aria-pressed', 'true');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'c');
-  expect(errors).toEqual([]);
+  await expect(page.locator('.pal')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'b');
+  const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+  expect(accent).toBe('#14c0dc');
 });
 
 test('back to top jumps without playing the scroll scenes in reverse', async ({ page }) => {
@@ -116,21 +106,6 @@ test('back to top jumps without playing the scroll scenes in reverse', async ({ 
   const ys = await page.evaluate(() => (window as unknown as { __ys: number[] }).__ys);
   expect(ys.filter((y) => y > 0 && y < from - 5)).toEqual([]);
   await expect(page.locator('body')).toHaveCSS('opacity', '1');
-});
-
-test('palette O uses the colours of the client\'s current site', async ({ page }) => {
-  await page.goto('/uk/about');
-  const pal = page.locator('.pal');
-  test.skip(!(await pal.count()), 'palette switcher is off in this build');
-  await pal.getByRole('button', { name: /^O/ }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'o');
-  const v = await page.evaluate(() => {
-    const cs = getComputedStyle(document.documentElement);
-    return ['--accent', '--ink', '--muted', '--bg'].map((k) => cs.getPropertyValue(k).trim());
-  });
-  expect(v.map((c) => (c === '#fff' ? '#ffffff' : c))).toEqual(['#0080fe', '#303030', '#656565', '#ffffff']);
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'o');
 });
 
 test('a team card on the home page opens that person on the team page', async ({ page }) => {

@@ -1,0 +1,32 @@
+/*
+ * Client's brand colours, 07.12.2026, for the default palette B (no data-palette, or "b"; C and O stay as they are):
+ *   – accent text, links and the light-blue buttons/badges: #14c0dc, in both themes;
+ *   – the dark theme on dark navy #0d0d3e.
+ * Imported by ThemeToggle.tsx next to theme-dark.css. Inside Tailwind's `components` layer like concept.css and
+ * theme-dark.css; the selectors (:not() counts) are more specific than theirs, so the file order doesn't matter.
+ *
+ * #14c0dc carries no white text (2.2:1): elements with an accent fill and white text/marks (the «all services» tile,
+ * ticks, the form's done mark) get navy instead (8.4:1).
+ */
+@layer components {
+  :root:not([data-palette="c"]):not([data-palette="o"]) {
+    --accent: #14c0dc; --accent-ink: #10a9c2; --accent-soft: #e3f7fa; --lime: #14c0dc;
+    --brand-navy: #0d0d3e;
+    --cv-glow: 20,192,220; --cv-arc: 20,192,220; --cv-hot: 20,192,220;
+  }
+  :root[data-theme="dark"]:not([data-palette="c"]):not([data-palette="o"]) {
+    --bg: #0d0d3e; --card: #15154f; --ink: #eef1f8; --ink-2: #c8cde0; --muted: #a4aac6; --line: #24245e; --line-strong: #33337a;
+    --accent: #14c0dc; --accent-ink: #5ad6ea; --accent-soft: #13205c; --lime: #14c0dc;
+    --cta: #14c0dc; --cta-hover: #48d2e8; --on-cta: #0d0d3e;
+    --surface-dark: #08082a; --surface-raise: #1c1c60; --surface-wide: #0b1a4c; --fill: #14c0dc;
+    --media-bg: #08082a;
+    --cv-1: #1b1b5a; --cv-2: #11114a; --cv-3: #08082a;
+  }
+
+  /* Navy on the cyan fills, in both themes (dark theme rules use [data-palette] — matched by the extra :not()s). */
+  :root:not([data-palette="c"]):not([data-palette="o"]) .svc-all,
+  :root:not([data-palette="c"]):not([data-palette="o"]) .svc-all:hover,
+  :root:not([data-palette="c"]):not([data-palette="o"]) .done-mark { color: var(--brand-navy); }
+  :root:not([data-palette="c"]):not([data-palette="o"]) .tick::after { border-color: var(--brand-navy); }
+  :root:not([data-palette="c"]):not([data-palette="o"]) .svc-all:hover { background: #3fcfe6; border-color: #3fcfe6; }
+}

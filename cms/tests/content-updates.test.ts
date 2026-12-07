@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyContentUpdates, CONTENT_UPDATES } from '../src/seed/updates';
+import os from 'node:os';
+import fs from 'node:fs';
+import path from 'node:path';
+import { applyContentUpdates, clientLogos, CONTENT_UPDATES, INDUSTRY_PHOTOS, industryPhotos, servicePhotosStock } from '../src/seed/updates';
+import * as legacy from '../src/seed/legacy';
+import * as structure from '../src/seed/structure';
 
 /** A strapi stand-in with just the core store the updates runner uses. */
 function fakeStrapi(initial: string[] | null = null) {
@@ -194,5 +199,238 @@ describe('2026-11-27-brief-verbatim', () => {
     };
     expect(await run(strapi as any)).toEqual([expect.stringMatching(/^uk: 0 services/), expect.stringMatching(/^en: 0 services/)]);
     expect(updates).toEqual([]);
+  });
+});
+
+describe('2026-12-07-report-files', () => {
+  const run = CONTENT_UPDATES.find((u) => u.id === '2026-12-07-report-files')!.run;
+  /** `entries`: report key → { file } of its published uk entry; a key that's missing = no published entry. */
+  const fake = (entries: Record<string, { file: unknown } | undefined>, root = process.cwd()) => {
+    const uploads: any[] = [];
+    const updates: any[] = [];
+    const key = (f: any) => legacy.reports.find((r) => r.year === f.year && r.isCorrection === f.isCorrection && r.docType === f.docType)!.key;
+    return {
+      uploads,
+      updates,
+      strapi: {
+        dirs: { app: { root } },
+        contentType: () => ({ options: { draftAndPublish: true } }),
+        documents: () => ({
+          findFirst: async (a: any) => {
+            const k = key(a.filters);
+            return entries[k] ? { documentId: k, ...entries[k] } : null;
+          },
+          findOne: async (a: any) => ({ documentId: a.documentId, locale: a.locale }),
+          update: async (a: any) => { updates.push(a); },
+        }),
+        plugin: () => ({ service: () => ({ upload: async (a: any) => { uploads.push(a); return [{ id: 100 + uploads.length }]; } }) }),
+      },
+    };
+  };
+  const withFile = legacy.reports.filter((r) => r.file);
+
+  it('every report with a shipped file has it in cms/seed-assets/reports', () => {
+    expect(withFile.length).toBe(11);
+    for (const r of withFile) expect(fs.existsSync(path.join(process.cwd(), 'seed-assets', 'reports', r.file!)), r.file).toBe(true);
+    expect(new Set(withFile.map((r) => r.file)).size).toBe(withFile.length);
+  });
+  it('attaches each PDF to its entry in both languages and publishes it', async () => {
+    const f = fake(Object.fromEntries(withFile.map((r) => [r.key, { file: null }])));
+    expect(await run(f.strapi as any)).toEqual(['report files attached: 11']);
+    expect(f.uploads.map((u) => u.files.mimetype)).toEqual(Array(11).fill('application/pdf'));
+    expect(f.uploads[0].data.fileInfo).toEqual({ name: 'zvit-pro-prozorist-2025.pdf', alternativeText: 'Звіт про прозорість за 2025 рік' });
+    const r2020c = f.updates.filter((u) => u.documentId === 'r2020c');
+    expect(r2020c.map((u) => [u.locale, u.status])).toEqual([['uk', 'published'], ['en', 'published']]);
+    expect(f.uploads.map((u) => u.files.originalFilename)).toEqual(withFile.map((r) => r.file));
+    expect(r2020c.map((u) => u.data.file)).toEqual([100 + 1 + withFile.findIndex((r) => r.key === 'r2020c')].concat(100 + 1 + withFile.findIndex((r) => r.key === 'r2020c')));
+  });
+  it("keeps an editor's file and skips deleted or unpublished entries", async () => {
+    const f = fake({ r2025: { file: { id: 1 } }, r2019: { file: null } });
+    expect(await run(f.strapi as any)).toEqual([
+      'report files attached: 1',
+      "kept editors' files: 1",
+      'no published entry: r2024c, r2024, r2023, r2022, b2022, r2021, r2020c, r2020, r2019c',
+    ]);
+    expect(f.uploads.map((u) => u.files.originalFilename)).toEqual(['zvit-pro-prozorist-2019.pdf']);
+  });
+  it('fails loudly (and is retried next start) when a file is missing', async () => {
+    const f = fake({ r2025: { file: null } }, '/nowhere');
+    await expect(run(f.strapi as any)).rejects.toThrow('not found');
+  });
+});
+
+describe('2026-12-07-hero-mining', () => {
+  const run = CONTENT_UPDATES.find((u) => u.id === '2026-12-07-hero-mining')!.run;
+  const fake = (heroVideo: unknown) => {
+    const uploads: any[] = [];
+    const updates: any[] = [];
+    return {
+      uploads,
+      updates,
+      strapi: {
+        dirs: { app: { root: process.cwd() } },
+        contentType: () => ({ options: { draftAndPublish: false } }),
+        documents: () => ({ findFirst: async () => ({ documentId: 'h', heroVideo }), update: async (a: any) => { updates.push(a); } }),
+        plugin: () => ({ service: () => ({ upload: async (a: any) => { uploads.push(a); return [{ id: 9 }]; } }) }),
+      },
+    };
+  };
+  it('replaces the shipped signing video with the mining one in both languages', async () => {
+    const f = fake({ name: 'hero-signing.mp4' });
+    expect(await run(f.strapi as any)).toEqual(['home page video: hero-mining.mp4']);
+    expect(f.uploads[0].files.originalFilename).toBe('hero-mining.mp4');
+    expect(f.updates.map((u) => [u.locale, u.data.heroVideo])).toEqual([['uk', 9], ['en', 9]]);
+  });
+  it("keeps a video an editor chose; an empty field gets the mining video", async () => {
+    const kept = fake({ name: 'our-office.mp4' });
+    expect(await run(kept.strapi as any)).toEqual(['home page video «our-office.mp4» kept']);
+    expect(kept.uploads).toEqual([]);
+    const empty = fake(null);
+    await run(empty.strapi as any);
+    expect(empty.uploads).toHaveLength(1);
+  });
+});
+
+describe('2026-12-07-service-photos', () => {
+  const run = CONTENT_UPDATES.find((u) => u.id === '2026-12-07-service-photos')!.run;
+  const photos = fs.readdirSync(path.join(process.cwd(), 'seed-assets', 'services')).filter((f) => f.endsWith('.jpg'));
+  const fake = (covers: Record<string, unknown>, root = process.cwd()) => {
+    const uploads: any[] = [];
+    const updates: any[] = [];
+    return {
+      uploads,
+      updates,
+      strapi: {
+        dirs: { app: { root } },
+        contentType: () => ({ options: { draftAndPublish: true } }),
+        documents: () => ({
+          findFirst: async (a: any) => (a.filters.slug in covers ? { documentId: a.filters.slug, title: `T ${a.filters.slug}`, cover: covers[a.filters.slug] } : null),
+          findOne: async (a: any) => ({ documentId: a.documentId }),
+          update: async (a: any) => { updates.push(a); },
+        }),
+        plugin: () => ({ service: () => ({ upload: async (a: any) => { uploads.push(a); return [{ id: uploads.length }]; } }) }),
+      },
+    };
+  };
+  it('ships a photo for every audit service of the seed', () => {
+    const audit = structure.services.filter((s) => s.cat === 'audit').map((s) => s.slug);
+    for (const slug of [...audit, 'audyt-dlia-nktspfr']) expect(photos, slug).toContain(`${slug}.jpg`);
+  });
+  it('puts each photo on its service in both languages, keeps an editor\'s photo, lists unknown slugs', async () => {
+    const covers: Record<string, unknown> = Object.fromEntries(photos.map((f) => [f.replace('.jpg', ''), null]));
+    covers['obovyazkovyy-audyt'] = { id: 1 };
+    delete covers['taksonomiia-xbrl'];
+    const f = fake(covers);
+    expect(await run(f.strapi as any)).toEqual([`service photos attached: ${photos.length - 2}`, "kept editors' photos: 1", 'no such service: taksonomiia-xbrl']);
+    expect(f.uploads.every((u) => u.files.mimetype === 'image/jpeg')).toBe(true);
+    const due = f.updates.filter((u) => u.documentId === 'due-diligence');
+    expect(due.map((u) => [u.locale, u.status])).toEqual([['uk', 'published'], ['en', 'published']]);
+  });
+  it('does nothing without the folder', async () => {
+    const f = fake({}, '/nowhere');
+    expect(await run(f.strapi as any)).toEqual(['service photos attached: 0']);
+  });
+});
+
+describe('clientLogos (2026-12-07-client-logos)', () => {
+  const fake = (logos: Record<string, unknown>, shipped: string[]) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-logos-'));
+    fs.mkdirSync(path.join(root, 'seed-assets', 'clients'), { recursive: true });
+    for (const f of shipped) fs.writeFileSync(path.join(root, 'seed-assets', 'clients', f), 'x');
+    const uploads: any[] = [];
+    const updates: any[] = [];
+    return {
+      uploads,
+      updates,
+      strapi: {
+        dirs: { app: { root } },
+        contentType: () => ({ options: { draftAndPublish: false } }),
+        documents: () => ({
+          findFirst: async (a: any) => (a.filters.name in logos ? { documentId: a.filters.name, logo: logos[a.filters.name] } : null),
+          findOne: async (a: any) => ({ documentId: a.documentId }),
+          update: async (a: any) => { updates.push(a); },
+          create: async (a: any) => { updates.push({ created: true, ...a }); return { documentId: `new-${a.data.name}` }; },
+        }),
+        plugin: () => ({ service: () => ({ upload: async (a: any) => { uploads.push(a); return [{ id: uploads.length }]; } }) }),
+      },
+    };
+  };
+  it('creates a client the database does not have yet (WIG) with its logo, in both languages', async () => {
+    const wig = legacy.clients.find((c) => c.name.startsWith('WIG'))!;
+    const f = fake({}, [path.basename(wig.sourceUrl)]);
+    const out = await clientLogos(f.strapi as any);
+    expect(out[1]).toBe('clients added: 1');
+    expect(f.uploads[0].files.mimetype).toBe('image/gif');
+    expect(f.updates[0]).toMatchObject({ created: true, locale: 'uk', data: { name: wig.name, logo: 1, order: legacy.clients.length } });
+    expect(f.updates[1]).toMatchObject({ documentId: `new-${wig.name}`, locale: 'en', data: { name: wig.name, logo: 1 } });
+  });
+  it('attaches each shipped logo to its client in both languages; keeps an editor\'s logo; lists what is not shipped', async () => {
+    const [a, b, c] = legacy.clients;
+    const f = fake({ [a.name]: null, [b.name]: { id: 5 }, [c.name]: null }, [path.basename(a.sourceUrl), path.basename(b.sourceUrl)]);
+    const out = await clientLogos(f.strapi as any);
+    expect(out[0]).toBe('client logos attached: 1');
+    expect(out[1]).toBe("kept editors' logos: 1");
+    expect(out[2]).toContain(path.basename(c.sourceUrl));
+    expect(f.uploads[0].files.originalFilename).toBe(path.basename(a.sourceUrl));
+    expect(f.uploads[0].data.fileInfo.alternativeText).toBe(a.name);
+    expect(f.updates.map((u) => [u.documentId, u.locale, u.data.logo])).toEqual([[a.name, 'uk', 1], [a.name, 'en', 1]]);
+  });
+});
+
+describe('industryPhotos (2026-12-07-industry-photos)', () => {
+  const fake = (rows: Record<string, { text: string; image?: unknown }[]>) => {
+    const uploads: any[] = [];
+    const updates: any[] = [];
+    return {
+      uploads,
+      updates,
+      strapi: {
+        dirs: { app: { root: process.cwd() } },
+        contentType: () => ({ options: { draftAndPublish: false } }),
+        documents: () => ({
+          findFirst: async (a: any) => ({ documentId: 'h', industries: rows[a.locale] }),
+          update: async (a: any) => { updates.push(a); },
+        }),
+        plugin: () => ({ service: () => ({ upload: async (a: any) => { uploads.push(a); return [{ id: uploads.length }]; } }) }),
+      },
+    };
+  };
+  it('every shipped file exists; puts each photo on its row in both languages, keeps texts and an editor\'s picture', async () => {
+    for (const f of Object.values(INDUSTRY_PHOTOS)) if (f) expect(fs.existsSync(path.join(process.cwd(), 'seed-assets', 'industries', f))).toBe(true);
+    const f = fake({
+      uk: [{ text: 'Видобування' }, { text: 'Сфера ІТ' }, { text: 'Харчова промисловість', image: { id: 77 } }],
+      en: [{ text: 'Mining' }, { text: 'IT' }, { text: 'Food industry' }],
+    });
+    expect(await industryPhotos(f.strapi as any)).toEqual(['industry photos: 2 files, 2 languages updated']);
+    expect(f.uploads.map((u) => u.files.originalFilename)).toEqual(['mining.jpg', 'agro.jpg']);
+    expect(f.updates.map((u) => [u.locale, u.data.industries])).toEqual([
+      ['uk', [{ text: 'Видобування', image: 1 }, { text: 'Сфера ІТ', image: null }, { text: 'Харчова промисловість', image: 77 }]],
+      ['en', [{ text: 'Mining', image: 1 }, { text: 'IT', image: null }, { text: 'Food industry', image: 2 }]],
+    ]);
+  });
+});
+
+describe('servicePhotosStock (2026-12-07-service-photos-stock)', () => {
+  it('swaps a previously shipped cover (same name, other size), fills an empty one, keeps an editor\'s and a current one', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-stock-'));
+    const dir = path.join(root, 'seed-assets', 'services');
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg']) fs.writeFileSync(path.join(dir, f), Buffer.alloc(50_000));
+    const covers: Record<string, unknown> = { a: { name: 'a.jpg', size: 92.1 }, b: null, c: { name: 'our-photo.jpg', size: 10 }, d: { name: 'd.jpg', size: 50 } };
+    const uploads: any[] = [];
+    const updates: any[] = [];
+    const strapi = {
+      dirs: { app: { root } },
+      contentType: () => ({ options: { draftAndPublish: true } }),
+      documents: () => ({
+        findFirst: async (a: any) => ({ documentId: a.filters.slug, title: a.filters.slug, cover: covers[a.filters.slug] }),
+        findOne: async (a: any) => ({ documentId: a.documentId }),
+        update: async (a: any) => { updates.push(a); },
+      }),
+      plugin: () => ({ service: () => ({ upload: async (a: any) => { uploads.push(a); return [{ id: uploads.length }]; } }) }),
+    };
+    expect(await servicePhotosStock(strapi as any)).toEqual(['service photos set: 2', 'kept: 2']);
+    expect(uploads.map((u) => u.files.originalFilename)).toEqual(['a.jpg', 'b.jpg']);
+    expect(updates.map((u) => [u.documentId, u.locale, u.status])).toEqual([['a', 'uk', 'published'], ['a', 'en', 'published'], ['b', 'uk', 'published'], ['b', 'en', 'published']]);
   });
 });

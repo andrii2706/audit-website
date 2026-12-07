@@ -18,7 +18,8 @@ export const CACHE_TAG = 'strapi';
 // ——— Types (mirror the schemas in cms/src/api)
 
 export type Media = { url: string; alternativeText?: string | null; width?: number; height?: number } | null;
-export type Bullet = { id: number; text: string };
+/** A list row; `image` is used only by the home page's industries (07.12.2026). */
+export type Bullet = { id: number; text: string; image?: Media };
 export type Step = { id: number; title: string; text?: string | null; duration?: string | null };
 export type Stat = { id: number; value: string; label: string };
 export type TextItem = { id: number; title: string; text?: string | null };
@@ -34,6 +35,8 @@ export type Service = {
   title: string;
   slug: string;
   excerpt: string;
+  /** Photo of the service (home slider, 07.12.2026). */
+  cover?: Media;
   description?: Blocks;
   badge?: string | null;
   priceFrom?: string | null;
@@ -341,7 +344,8 @@ export const getHomepage = (locale: Locale) =>
     'populate[processSteps]': true,
     'populate[stats]': true,
     'populate[reasons]': true,
-    'populate[industries]': true,
+    'populate[industries][populate][image][fields][0]': 'url',
+    'populate[industries][populate][image][fields][1]': 'alternativeText',
     'populate[estimateBullets]': true,
     'populate[heroVideo]': true,
   });
@@ -385,6 +389,7 @@ export const getFeaturedServices = async (locale: Locale) =>
     'filters[homeFeatured][$eq]': true,
     sort: 'homeOrder:asc',
     'populate[tags]': true,
+    'populate[cover]': true,
     'pagination[pageSize]': 7,
   })) ?? [];
 
@@ -398,6 +403,10 @@ export const getAllServices = async (locale: Locale) =>
     'fields[3]': 'badge',
     'fields[4]': 'updatedAt',
     'populate[category][fields][0]': 'slug',
+    'populate[cover][fields][0]': 'url',
+    'populate[cover][fields][1]': 'alternativeText',
+    'populate[cover][fields][2]': 'width',
+    'populate[cover][fields][3]': 'height',
     'pagination[pageSize]': 200,
   })) ?? [];
 

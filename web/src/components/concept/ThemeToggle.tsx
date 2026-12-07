@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import type { Locale } from '@/i18n/config';
 import './theme-dark.css';
+import './brand-colors.css';
 
 /**
  * Light and dark theme (approved design 27.11). The theme lives on <html data-theme="light|dark">; the colours of
