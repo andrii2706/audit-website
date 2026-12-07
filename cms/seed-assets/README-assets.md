@@ -29,6 +29,7 @@ Files the CMS puts into its media library by itself (see `src/seed/updates.ts`).
 - `clients/*` — client logos from the client's old site (bp-audit.com.ua/images/…, file names as in
   `legacy.clients[].sourceUrl`), white margins trimmed (07.12.2026). Update `2026-12-07-client-logos`.
 
-- `reports/*.pdf` — the client's transparency reports 2019–2025 (incl. the corrected 2019, 2020 and 2024 ones) and the
-  2022 financial statements, given on 07.12.2026, unchanged. Attached to the «Звіт про прозорість» entries by the content
-  update `2026-12-07-report-files` (map: `src/seed/legacy.ts`, `reports[].file`).
+- `reports/*.pdf` — the client's transparency reports 2019–2025 (incl. the corrected 2019, 2020, 2023 and 2024 ones) and
+  the financial statements for 2022, 2023 and 2024 («Фінансова звітність малого підприємства»), given on 07.12.2026,
+  unchanged. Attached to the «Звіт про прозорість» entries by `2026-12-07-report-files` and
+  `2026-12-07-report-files-rest` (map: `src/seed/legacy.ts`, `reports[].file`).

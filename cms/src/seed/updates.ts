@@ -544,6 +544,8 @@ export const CONTENT_UPDATES: ContentUpdate[] = [
   { id: '2026-12-07-industry-photos', run: industryPhotos },
   { id: '2026-12-07-service-photos-stock', run: servicePhotosStock },
   { id: '2026-12-07-client-logos', run: clientLogos },
+  // The client's last three PDFs (07.12.2026, evening): the corrected 2023 report, the 2023 and 2024 statements.
+  { id: '2026-12-07-report-files-rest', run: reportFiles },
 ];
 
 /** Runs every update this database hasn't had yet (after the seed, so a fresh database is marked as up to date too). */

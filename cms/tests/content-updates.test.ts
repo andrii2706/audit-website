@@ -230,14 +230,15 @@ describe('2026-12-07-report-files', () => {
   const withFile = legacy.reports.filter((r) => r.file);
 
   it('every report with a shipped file has it in cms/seed-assets/reports', () => {
-    expect(withFile.length).toBe(11);
+    expect(withFile.length).toBe(14); // every entry has its file since 07.12.2026 (evening)
+    expect(legacy.reports.every((r) => r.file)).toBe(true);
     for (const r of withFile) expect(fs.existsSync(path.join(process.cwd(), 'seed-assets', 'reports', r.file!)), r.file).toBe(true);
     expect(new Set(withFile.map((r) => r.file)).size).toBe(withFile.length);
   });
   it('attaches each PDF to its entry in both languages and publishes it', async () => {
     const f = fake(Object.fromEntries(withFile.map((r) => [r.key, { file: null }])));
-    expect(await run(f.strapi as any)).toEqual(['report files attached: 11']);
-    expect(f.uploads.map((u) => u.files.mimetype)).toEqual(Array(11).fill('application/pdf'));
+    expect(await run(f.strapi as any)).toEqual(['report files attached: 14']);
+    expect(f.uploads.map((u) => u.files.mimetype)).toEqual(Array(14).fill('application/pdf'));
     expect(f.uploads[0].data.fileInfo).toEqual({ name: 'zvit-pro-prozorist-2025.pdf', alternativeText: 'Звіт про прозорість за 2025 рік' });
     const r2020c = f.updates.filter((u) => u.documentId === 'r2020c');
     expect(r2020c.map((u) => [u.locale, u.status])).toEqual([['uk', 'published'], ['en', 'published']]);
@@ -249,13 +250,22 @@ describe('2026-12-07-report-files', () => {
     expect(await run(f.strapi as any)).toEqual([
       'report files attached: 1',
       "kept editors' files: 1",
-      'no published entry: r2024c, r2024, r2023, r2022, b2022, r2021, r2020c, r2020, r2019c',
+      'no published entry: r2024c, r2024, b2024, r2023c, r2023, b2023, r2022, b2022, r2021, r2020c, r2020, r2019c',
     ]);
     expect(f.uploads.map((u) => u.files.originalFilename)).toEqual(['zvit-pro-prozorist-2019.pdf']);
   });
   it('fails loudly (and is retried next start) when a file is missing', async () => {
     const f = fake({ r2025: { file: null } }, '/nowhere');
     await expect(run(f.strapi as any)).rejects.toThrow('not found');
+  });
+});
+
+describe('2026-12-07-report-files-rest', () => {
+  it('runs the same attaching again, for databases that already ran the first one', () => {
+    const first = CONTENT_UPDATES.find((u) => u.id === '2026-12-07-report-files')!;
+    const rest = CONTENT_UPDATES.find((u) => u.id === '2026-12-07-report-files-rest')!;
+    expect(rest.run).toBe(first.run);
+    expect(CONTENT_UPDATES.indexOf(rest)).toBeGreaterThan(CONTENT_UPDATES.indexOf(first));
   });
 });
 

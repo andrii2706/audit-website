@@ -76,17 +76,17 @@ export const documents: { key: string; kind: 'certificate' | 'recommendation'; s
 
 /**
  * «Звіти» of the old site, in its order. `file` = the PDF the client gave on 07.12.2026, shipped in
- * cms/seed-assets/reports and attached by the content update `2026-12-07-report-files` (r2023c, b2023 and b2024
- * have none yet: the page shows «Файл ще не завантажено» until an editor uploads one in Strapi).
+ * cms/seed-assets/reports and attached by the content updates `2026-12-07-report-files` and (r2023c, b2023, b2024,
+ * given the same evening) `2026-12-07-report-files-rest`. Every entry has its file now.
  */
 export const reports: { key: string; year: number; isCorrection: boolean; docType: 'report' | 'balance'; publishedOn?: string; sourceUrl?: string; file?: string }[] = [
   { key: 'r2025', year: 2025, isCorrection: false, docType: 'report', publishedOn: '2026-04-30', sourceUrl: '/doc/zvit-prozorist-2025.pdf', file: 'zvit-pro-prozorist-2025.pdf' },
   { key: 'r2024c', year: 2024, isCorrection: true, docType: 'report', publishedOn: '2026-04-14', file: 'zvit-pro-prozorist-2024-utochnenyi.pdf' },
   { key: 'r2024', year: 2024, isCorrection: false, docType: 'report', publishedOn: '2025-04-30', file: 'zvit-pro-prozorist-2024.pdf' },
-  { key: 'b2024', year: 2024, isCorrection: false, docType: 'balance', publishedOn: '2025-04-30' },
-  { key: 'r2023c', year: 2023, isCorrection: true, docType: 'report', publishedOn: '2026-04-14' },
+  { key: 'b2024', year: 2024, isCorrection: false, docType: 'balance', publishedOn: '2025-04-30', file: 'finansova-zvitnist-2024.pdf' },
+  { key: 'r2023c', year: 2023, isCorrection: true, docType: 'report', publishedOn: '2026-04-14', file: 'zvit-pro-prozorist-2023-utochnenyi.pdf' },
   { key: 'r2023', year: 2023, isCorrection: false, docType: 'report', publishedOn: '2024-04-18', file: 'zvit-pro-prozorist-2023.pdf' },
-  { key: 'b2023', year: 2023, isCorrection: false, docType: 'balance', publishedOn: '2024-04-18' },
+  { key: 'b2023', year: 2023, isCorrection: false, docType: 'balance', publishedOn: '2024-04-18', file: 'finansova-zvitnist-2023.pdf' },
   { key: 'r2022', year: 2022, isCorrection: false, docType: 'report', publishedOn: '2023-04-30', file: 'zvit-pro-prozorist-2022.pdf' },
   { key: 'b2022', year: 2022, isCorrection: false, docType: 'balance', publishedOn: '2023-04-30', file: 'finansova-zvitnist-2022.pdf' },
   { key: 'r2021', year: 2021, isCorrection: false, docType: 'report', file: 'zvit-pro-prozorist-2021.pdf' },
