@@ -4,15 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const globe = { play: vi.fn(), pause: vi.fn(), frame: vi.fn(), recolour: vi.fn(), destroy: vi.fn() };
 vi.mock('@/components/concept/globe', () => ({ createScene: vi.fn(() => globe) }));
+const motion = vi.hoisted(() => ({ added: [] as string[], reverted: 0 }));
 vi.mock('@/components/concept/gsap', () => ({
-  gsap: { matchMedia: () => ({ add: vi.fn(), revert: vi.fn() }) },
+  gsap: {
+    context: (fn: () => void) => { fn(); return { revert: () => { motion.reverted++; } }; },
+    matchMedia: () => ({ add: (q: string) => { motion.added.push(q); } }),
+  },
   ScrollTrigger: { refresh: vi.fn() },
-  useGSAP: vi.fn(),
-  PIN: '(min-height: 500px)',
-  PALETTE_EVENT: 'palette',
 }));
 
-import HomeHero from '@/components/concept/HomeHero';
+import HomeHero, { windowFrame } from '@/components/concept/HomeHero';
 
 let observed: (visible: boolean) => void = () => {};
 beforeEach(() => {
@@ -68,5 +69,26 @@ describe('HomeHero picture', () => {
     container.querySelector('video')!.dispatchEvent(new Event('canplay'));
     expect(play).toHaveBeenCalledTimes(3);
     unmount();
+  });
+});
+
+describe('hero window (windowFrame)', () => {
+  const box = { width: 1000, height: 500, dot: 10, top: 300, left: 495 };
+  it('is the dot under the heading at rest and the whole stage when open; the picture is never stretched', () => {
+    expect(windowFrame(box, 0)).toEqual({ box: 'translate3d(495px, 300px, 0) scale(0.01, 0.02)', content: 'scale(100, 50)' });
+    expect(windowFrame(box, 1)).toEqual({ box: 'translate3d(0px, 0px, 0) scale(1, 1)', content: 'scale(1, 1)' });
+    const half = windowFrame(box, 0.5);
+    expect(half.box).toBe('translate3d(247.5px, 150px, 0) scale(0.505, 0.51)');
+  });
+});
+
+describe('GSAP is loaded lazily', () => {
+  it('sets up the pinned scene once GSAP has loaded, and reverts it on unmount', async () => {
+    motion.added.length = 0;
+    motion.reverted = 0;
+    const { unmount } = render(<HomeHero head={<h1>H</h1>} mediaTitle="T" mediaFoot="F" labelledBy="h" videoSrc="/v.mp4" />);
+    await vi.waitFor(() => expect(motion.added).toContain('(min-height: 500px) and (prefers-reduced-motion: no-preference)'));
+    unmount();
+    expect(motion.reverted).toBe(1);
   });
 });

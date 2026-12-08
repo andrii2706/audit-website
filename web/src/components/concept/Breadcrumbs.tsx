@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { JsonLd } from '@/components/bits';
+import JsonLd from '@/components/JsonLd';
 import type { Locale } from '@/i18n/config';
 import { crumbHref, trailLd, type Crumb } from '@/lib/breadcrumbs';
 import './breadcrumbs.css';

@@ -387,7 +387,7 @@ export async function seedIfEmpty(strapi: Core.Strapi) {
         credential: reg ? [m.credential, L.registryLabel(reg)].filter(Boolean).join(' · ') : m.credential,
         // No biographies on the site (client, 27.11.2026).
         bio: null,
-        order: k + 1,
+        order: structure.teamOrder[k],
       });
       if (first) ids.team[k] = d.documentId;
     }

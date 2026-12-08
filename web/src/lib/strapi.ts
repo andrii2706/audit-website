@@ -5,6 +5,7 @@
  * All getters take a locale; Strapi returns the matching localization (uk is the default).
  */
 import type { Locale } from '@/i18n/config';
+import { sortTeam } from './team-order';
 
 const STRAPI_URL = (process.env.STRAPI_URL || 'http://localhost:1337').replace(/\/$/, '');
 /**
@@ -73,6 +74,8 @@ export type TeamMember = {
   experience?: string | null;
   bio?: string | null;
   photo?: Media;
+  order?: number | null;
+  createdAt?: string;
 };
 
 export type Faq = { documentId: string; question: string; answer: string };
@@ -437,8 +440,8 @@ export const getAudiences = async (locale: Locale) =>
   })) ?? [];
 
 export const getTeam = async (locale: Locale) =>
-  (await strapi<TeamMember[]>('team-members', {
-    locale, sort: 'order:asc', 'populate[photo]': true })) ?? [];
+  sortTeam((await strapi<TeamMember[]>('team-members', {
+    locale, sort: 'order:asc', 'populate[photo]': true })) ?? [], locale);
 
 export const getFaqs = async (locale: Locale) => (await strapi<Faq[]>('faqs', { locale, sort: 'order:asc' })) ?? [];
 

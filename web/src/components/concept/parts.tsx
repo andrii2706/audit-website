@@ -37,12 +37,6 @@ export const ShieldMark = () => (
   </svg>
 );
 
-export const QuoteMark = () => (
-  <svg width="56" height="44" viewBox="0 0 56 44" style={{ fill: 'var(--lime)' }} aria-hidden="true">
-    <path d="M0 44V26C0 11 7 2 21 0l2 6C14 9 11 15 11 22h10v22H0Zm33 0V26C33 11 40 2 54 0l2 6c-9 3-12 9-12 16h10v22H33Z" />
-  </svg>
-);
-
 export const Tick = () => <span className="tick" aria-hidden="true" />;
 
 /** Hairline section label with a small square: "■ Послуги". */
@@ -162,7 +156,8 @@ export function PersonCard({ m, i, full = false, href, labels }: { m: TeamMember
     <>
       <div className={cx('avatar', photo && 'skeleton')}>
         {photo ? (
-          <FadeImage src={photo} alt={href ? '' : m.name} fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover object-[50%_25%]" />
+          // Portraits are tall (client's photos ~9:16) and the frame is 4:3: keep the top, so the face sits in the middle.
+          <FadeImage src={photo} alt={href ? '' : m.name} fill sizes="(max-width: 640px) 100vw, 320px" className="object-cover object-[50%_5%]" />
         ) : (
           <>
             <Glyph i={i + 2} className="avatar-glyph" />

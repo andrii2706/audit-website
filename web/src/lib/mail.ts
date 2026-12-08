@@ -32,8 +32,6 @@ function getTransport() {
   return transporter;
 }
 
-export const mailEnabled = () => !!getTransport();
-
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function layout(title: string, inner: string) {

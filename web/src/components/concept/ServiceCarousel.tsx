@@ -21,7 +21,7 @@ const TEXT: Record<Locale, { label: string; prev: string; next: string; prevSlid
 };
 
 /** A slide stays this long before the next one comes by itself (client 07.12.2026: «слайдер має сам переключатись»). */
-export const SLIDE_MS = 5000;
+const SLIDE_MS = 5000;
 
 const num = (i: number) => String(i + 1).padStart(2, '0');
 const focusVisible = (el: Element) => {

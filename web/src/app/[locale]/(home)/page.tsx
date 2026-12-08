@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { JsonLd } from '@/components/bits';
+import JsonLd from '@/components/JsonLd';
 import CountUp from '@/components/CountUp';
 import ContactSection from '@/components/concept/ContactSection';
 import TextParas, { paragraphs } from '@/components/concept/TextParas';

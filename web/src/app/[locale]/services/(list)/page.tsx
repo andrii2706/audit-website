@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { JsonLd } from '@/components/bits';
+import JsonLd from '@/components/JsonLd';
 import { Label, PageHead, SvcCard } from '@/components/concept/parts';
 import { isLocale } from '@/i18n/config';
 import { t } from '@/i18n/format';
 import { getDictionary } from '@/i18n/get-dictionary';
 import { trail } from '@/lib/breadcrumbs';
 import { buildMetadata, pageUrl } from '@/lib/seo';
-import { getAllServices, getCategories } from '@/lib/strapi';
+import { getAllServices, getCategories, mediaUrl } from '@/lib/strapi';
 
 export const revalidate = 3600;
 type Props = { params: Promise<{ locale: string }> };
@@ -43,7 +43,7 @@ export default async function ServicesPage({ params }: Props) {
               {c.intro && <p className="muted">{c.intro}</p>}
             </div>
             <ul className="svc-grid svc-grid-3">
-              {list.map((s, i) => <SvcCard key={s.documentId} locale={locale} s={s} i={i} withExcerpt />)}
+              {list.map((s, i) => <SvcCard key={s.documentId} locale={locale} s={s} i={i} withExcerpt photo={mediaUrl(s.cover ?? null)} />)}
             </ul>
           </div>
         </section>

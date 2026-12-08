@@ -82,6 +82,11 @@ const nextConfig: NextConfig = {
     // Next 16 refuses to optimise images from private IPs. Strapi usually runs on the same server
     // (STRAPI_URL=http://127.0.0.1:1337), so allow it — only for that host, see remotePatterns below.
     dangerouslyAllowLocalIP: /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(strapi.hostname),
+    // AVIF first (about 20–30 % smaller than WebP for photos), WebP for browsers without it.
+    formats: ['image/avif', 'image/webp'],
+    // Strapi gives every upload a new hashed file name, so an optimised copy never goes stale: keep it 31 days
+    // instead of re-encoding it after the default 4 hours.
+    minimumCacheTTL: 2678400,
     remotePatterns: [strapi, strapiPublic].map((u) => ({
       protocol: u.protocol.replace(':', '') as 'http' | 'https',
       hostname: u.hostname,

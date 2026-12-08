@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { JsonLd } from '@/components/bits';
+import JsonLd from '@/components/JsonLd';
 import ConceptForm from '@/components/concept/ConceptForm';
 import DeliverableCards from '@/components/concept/DeliverableCards';
 import { Label, PageHead, Prose, SvcCard, Tick, num } from '@/components/concept/parts';

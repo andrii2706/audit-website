@@ -1,5 +1,5 @@
 /*
- * Home service tiles with a photo (SvcCard `photo`, client 07.12.2026: the tiles of before, «з відповідними фото,
+ * Service tiles with a photo (SvcCard `photo`: home grid and, since 08.12, the services page; client 07.12.2026: the tiles of before, «з відповідними фото,
  * чіткими»). The photo fills the tile under a navy shade (darker at the bottom, where the title is); number, badge,
  * title and arrow white in both themes. Hover: the usual lift, the photo zooms a little.
  */
@@ -15,6 +15,7 @@
   /* The title stands in the gap left by the glyph: push the footer down. */
   .svc-photo .svc-foot { margin-top: auto; }
   .svc-photo .svc-foot h3 { font-weight: 500; text-shadow: 0 1px 12px rgba(0, 0, 0, .35); }
+  .svc-photo .svc-ex { color: rgba(255, 255, 255, .85); text-shadow: 0 1px 10px rgba(0, 0, 0, .35); }
   .svc.svc-photo:hover { background: var(--brand-navy, #0d0d3e); color: #fff; }
   .svc-photo:hover .svc-n { color: #fff; }
   .svc-photo:hover .svc-img img { scale: 1.06; }

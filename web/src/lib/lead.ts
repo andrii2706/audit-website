@@ -6,8 +6,8 @@ import type { LeadInput } from './strapi';
  * Used by the server action in app/actions.ts and covered by unit tests (lead.test.ts).
  */
 
-export const CHANNELS = ['telegram', 'viber', 'whatsapp', 'call', 'email'] as const;
-export const CLIENT_TYPES = ['legal', 'individual'] as const;
+const CHANNELS = ['telegram', 'viber', 'whatsapp', 'call', 'email'] as const;
+const CLIENT_TYPES = ['legal', 'individual'] as const;
 export type FieldErrorKey = 'errName' | 'errPhone' | 'errEmail' | 'errContact';
 export type FieldErrors = Partial<Record<'name' | 'phone' | 'email' | 'contact', FieldErrorKey>>;
 

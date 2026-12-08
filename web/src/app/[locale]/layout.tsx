@@ -10,7 +10,7 @@ import ScrollToTop from '@/components/ScrollToTop';
 import ContentProtection from '@/components/ContentProtection';
 import { protectionTokens, resolveProtection } from '@/lib/protection';
 import NavProgress from '@/components/NavProgress';
-import { JsonLd } from '@/components/bits';
+import JsonLd from '@/components/JsonLd';
 import { isLocale, locales, type Locale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/get-dictionary';
 import { buildMetadata, organizationLd, SITE_URL, websiteLd } from '@/lib/seo';

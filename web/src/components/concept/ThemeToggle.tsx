@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import type { Locale } from '@/i18n/config';
+import { THEME_EVENT } from './events';
 import './theme-dark.css';
 import './brand-colors.css';
 
@@ -10,26 +11,48 @@ import './brand-colors.css';
  * the dark variant of every palette are in theme-dark.css, which this module imports, so it ships with ThemeBoot
  * (rendered by the root layout on every page).
  *
- * The visitor's choice is kept in localStorage ('light' | 'dark'). Without a choice the site follows the device
- * setting (prefers-color-scheme) and keeps following it while the page is open.
+ * The site follows the browser / device setting (prefers-color-scheme), also while the page is open. A click on the
+ * toggle overrides it, but only for as long as that setting stays the same (client 08.12.2026: «тема не трекає чи є
+ * біла тема браузера чи темна» — a choice made once used to pin the theme forever): localStorage keeps
+ * '<chosen>@<device theme at that moment>', e.g. 'dark@light'; once the browser switches (now or by the next visit),
+ * the choice is dropped and the site follows the browser again. Picking the same theme as the browser stores nothing.
+ * Old values without '@' (before 08.12) are dropped too.
  */
 export type Theme = 'light' | 'dark';
 const KEY = 'bp-theme';
-export const THEME_EVENT = 'bp-theme';
 
 /**
  * Inline script for the start of <body>: puts the theme on <html> before the first paint, so a dark page never
  * flashes white. Tiny and self-contained; the CSP allows inline scripts (Next.js needs them anyway).
  */
-export const themeBootScript = `try{var t=localStorage.getItem('${KEY}');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
+export const themeBootScript = `try{var d=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',t=d,v=localStorage.getItem('${KEY}');if(v){var p=v.split('@');if((p[0]==='light'||p[0]==='dark')&&p[1]===d)t=p[0];else localStorage.removeItem('${KEY}')}document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
 
+/** The browser / device theme now. */
+function deviceTheme(): Theme {
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+/** The visitor's choice, if it was made under the browser theme that is on now (else it is dropped). */
 function stored(): Theme | null {
   try {
-    const t = localStorage.getItem(KEY);
-    return t === 'light' || t === 'dark' ? t : null;
+    const v = localStorage.getItem(KEY);
+    if (!v) return null;
+    const [t, under] = v.split('@');
+    if ((t === 'light' || t === 'dark') && under === deviceTheme()) return t;
+    localStorage.removeItem(KEY);
+    return null;
   } catch {
     return null;
   }
+}
+
+/** Remember a choice: only when it differs from the browser theme (otherwise simply follow the browser). */
+function remember(t: Theme) {
+  try {
+    const d = deviceTheme();
+    if (t === d) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, `${t}@${d}`);
+  } catch {}
 }
 
 function apply(t: Theme) {
@@ -40,13 +63,13 @@ function apply(t: Theme) {
 const noop = () => () => {};
 
 /** The theme to show now: the visitor's choice, else the device setting (same rule as the boot script). */
-export function currentTheme(): Theme {
-  return stored() ?? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+function currentTheme(): Theme {
+  return stored() ?? deviceTheme();
 }
 
 /**
  * Render once, first inside <body> (root layout). On the server it outputs the boot script; in the browser it keeps
- * following the device setting until the visitor picks a theme.
+ * following the browser setting: when that changes, it wins over an earlier click on the toggle.
  *
  * A language switch (/uk → /en) is a client navigation to another instance of the root layout `[locale]/layout.tsx`:
  * React 19 remounts <html>, removing every attribute it didn't render — incl. data-theme — and the inline boot
@@ -60,7 +83,10 @@ export function ThemeBoot() {
   }, []);
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const follow = () => { if (!stored()) apply(mq.matches ? 'dark' : 'light'); };
+    const follow = () => {
+      try { localStorage.removeItem(KEY); } catch {}
+      apply(mq.matches ? 'dark' : 'light');
+    };
     mq.addEventListener('change', follow);
     return () => mq.removeEventListener('change', follow);
   }, []);
@@ -90,7 +116,7 @@ export default function ThemeToggle({ locale, labels }: { locale: Locale; labels
   const label = dark ? text.toLight : text.toDark;
   const toggle = () => {
     const next: Theme = dark ? 'light' : 'dark';
-    try { localStorage.setItem(KEY, next); } catch {}
+    remember(next);
     apply(next);
   };
   return (

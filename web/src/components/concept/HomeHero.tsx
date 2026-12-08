@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createScene, type Scene } from './globe';
-import { gsap, PALETTE_EVENT, PIN, ScrollTrigger, useGSAP } from './gsap';
+import { PIN, THEME_EVENT } from './events';
+import { useScrollScene, type Motion } from './scroll-scene';
 import './hero.css';
 import './hero-media.css';
 
@@ -14,6 +15,81 @@ type Player = Pick<Scene, 'play' | 'pause'> & Partial<Pick<Scene, 'recolour' | '
 /** The window at rest (as on fintexinc.com): a dot this big (px), `DOT_GAP` below the heading; same in hero-media.css. */
 const DOT = 16;
 const DOT_GAP = 40;
+
+/** Where the window is and how big, in px: the dot at rest, the whole stage when open. */
+type WindowBox = { width: number; height: number; dot: number; top: number; left: number };
+
+/**
+ * The window's CSS transforms at opening progress `p` (0 = the dot, 1 = the whole stage). The box is scaled from the
+ * dot to the stage; the picture inside is scaled back by the same factors, so the window reveals it at its real size
+ * instead of stretching it. Transforms only: no repaint of the video while scrolling.
+ */
+export function windowFrame(box: WindowBox, p: number): { box: string; content: string } {
+  const sx = (box.dot + (box.width - box.dot) * p) / box.width;
+  const sy = (box.dot + (box.height - box.dot) * p) / box.height;
+  return {
+    box: `translate3d(${box.left * (1 - p)}px, ${box.top * (1 - p)}px, 0) scale(${sx}, ${sy})`,
+    content: `scale(${1 / sx}, ${1 / sy})`,
+  };
+}
+
+/** The pinned opening of the hero (see HomeHero). Returns the cleanup that puts the static markup back. */
+function openingScene({ gsap }: Motion, hero: HTMLElement): () => void {
+  const headEl = hero.querySelector<HTMLElement>('[data-hero-head]')!;
+  const stage = hero.querySelector<HTMLElement>('[data-hero-stage]')!;
+  const media = stage.querySelector<HTMLElement>('[data-media]')!;
+  const inner = [...media.querySelectorAll<HTMLElement>('.media-video, .media-canvas, .media-shade, .media-in')];
+  const copy = media.querySelector<HTMLElement>('.media-in');
+  hero.classList.add('hero--scene');
+  const box: WindowBox = { width: 1, height: 1, dot: DOT, top: 0, left: 0 };
+  const progress = { p: 0 };
+  const measure = () => {
+    box.width = stage.clientWidth || window.innerWidth;
+    box.height = stage.clientHeight || window.innerHeight;
+    box.top = headEl.offsetHeight + DOT_GAP;
+    box.left = (box.width - box.dot) / 2;
+    if (copy) copy.style.transformOrigin = `${box.width / 2 - copy.offsetLeft}px ${box.height / 2 - copy.offsetTop}px`;
+  };
+  const render = () => {
+    const frame = windowFrame(box, progress.p);
+    media.style.transform = frame.box;
+    inner.forEach((el) => { el.style.transform = frame.content; });
+    stage.style.setProperty('--p', String(progress.p));
+  };
+  measure();
+  render();
+  const timeline = gsap
+    .timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: {
+        trigger: hero, start: 'top top', end: '+=100%', scrub: 0.5, pin: true, anticipatePin: 1, invalidateOnRefresh: true,
+        onRefresh: () => { measure(); render(); },
+      },
+    })
+    .to(progress, { p: 1, duration: 1, onUpdate: render }, 0)
+    .to(headEl, { autoAlpha: 0, yPercent: -12, duration: 0.55 }, 0);
+  const title = hero.querySelector('.media-title');
+  if (title) timeline.fromTo(title, { autoAlpha: 0, y: 50 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power2.out' }, 0.5);
+  timeline.to({}, { duration: 0.35 });
+  return () => {
+    hero.classList.remove('hero--scene');
+    [media, ...inner].forEach((el) => { el.style.transform = ''; el.style.transformOrigin = ''; });
+    stage.style.removeProperty('--p');
+  };
+}
+
+/**
+ * Pinned scenes add height after the browser has already jumped to /uk#estimate etc.: once every trigger on the page
+ * exists (next frame), recalculate and jump to the anchor again.
+ */
+function jumpToAnchorAgain({ ScrollTrigger }: Motion) {
+  const hash = window.location.hash.slice(1);
+  if (!hash) return;
+  requestAnimationFrame(() => {
+    ScrollTrigger.refresh();
+    document.getElementById(decodeURIComponent(hash))?.scrollIntoView();
+  });
+}
 
 /**
  * Home hero (as on fintexinc.com, client 07.12.2026: «з крапочки … відос збільшується до великого»): under the headline
@@ -73,82 +149,21 @@ export default function HomeHero({ head, mediaTitle, mediaFoot, labelledBy, vide
     const io = new IntersectionObserver(([en]) => { state.current.visible = en.isIntersecting; sync(); }, { threshold: 0 });
     io.observe(target);
     const recolour = () => scene.current?.recolour?.();
-    window.addEventListener(PALETTE_EVENT, recolour);
+    window.addEventListener(THEME_EVENT, recolour);
     return () => {
       stopWaiting();
       video?.removeEventListener('canplay', onCanPlay);
       io.disconnect();
-      window.removeEventListener(PALETTE_EVENT, recolour);
+      window.removeEventListener(THEME_EVENT, recolour);
       scene.current?.destroy?.();
       scene.current = null;
     };
   }, [videoSrc]);
 
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(PIN, () => {
-        const hero = root.current!;
-        const headEl = hero.querySelector<HTMLElement>('[data-hero-head]')!;
-        const stage = hero.querySelector<HTMLElement>('[data-hero-stage]')!;
-        const media = stage.querySelector<HTMLElement>('[data-media]')!;
-        const layers = [...media.querySelectorAll<HTMLElement>('.media-video, .media-canvas, .media-shade')];
-        const copy = media.querySelector<HTMLElement>('.media-in');
-        hero.classList.add('hero--scene');
-        const box = { W: 1, H: 1, S: DOT, top: 0, left: 0 };
-        const at = { p: 0 };
-        const measure = () => {
-          box.W = stage.clientWidth || window.innerWidth;
-          box.H = stage.clientHeight || window.innerHeight;
-          box.top = headEl.offsetHeight + DOT_GAP;
-          box.left = (box.W - box.S) / 2;
-          if (copy) copy.style.transformOrigin = `${box.W / 2 - copy.offsetLeft}px ${box.H / 2 - copy.offsetTop}px`;
-        };
-        const apply = () => {
-          const { p } = at;
-          const { W, H, S } = box;
-          const sx = (S + (W - S) * p) / W;
-          const sy = (S + (H - S) * p) / H;
-          media.style.transform = `translate3d(${box.left * (1 - p)}px, ${box.top * (1 - p)}px, 0) scale(${sx}, ${sy})`;
-          const counter = `scale(${1 / sx}, ${1 / sy})`;
-          layers.forEach((l) => { l.style.transform = counter; });
-          if (copy) copy.style.transform = `scale(${1 / sx}, ${1 / sy})`;
-          stage.style.setProperty('--p', String(p));
-        };
-        measure();
-        apply();
-        const tl = gsap
-          .timeline({
-            defaults: { ease: 'none' },
-            scrollTrigger: {
-              trigger: hero, start: 'top top', end: '+=100%', scrub: 0.5, pin: true, anticipatePin: 1, invalidateOnRefresh: true,
-              onRefresh: () => { measure(); apply(); },
-            },
-          })
-          .to(at, { p: 1, duration: 1, onUpdate: apply }, 0)
-          .to(headEl, { autoAlpha: 0, yPercent: -12, duration: 0.55 }, 0);
-        const title = hero.querySelector('.media-title');
-        if (title) tl.fromTo(title, { autoAlpha: 0, y: 50 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power2.out' }, 0.5);
-        tl.to({}, { duration: 0.35 });
-        return () => {
-          hero.classList.remove('hero--scene');
-          [media, ...layers, ...(copy ? [copy] : [])].forEach((el) => { el.style.transform = ''; el.style.transformOrigin = ''; });
-          stage.style.removeProperty('--p');
-        };
-      });
-      // Pinned scenes add height after the browser has already jumped to /uk#estimate etc.: once every trigger on the
-      // page exists (next frame), recalculate and jump to the anchor again.
-      const hash = window.location.hash.slice(1);
-      if (hash) {
-        requestAnimationFrame(() => {
-          ScrollTrigger.refresh();
-          document.getElementById(decodeURIComponent(hash))?.scrollIntoView();
-        });
-      }
-      return () => mm.revert();
-    },
-    { scope: root },
-  );
+  useScrollScene(root, (motion) => {
+    motion.gsap.matchMedia().add(PIN, () => openingScene(motion, root.current!));
+    jumpToAnchorAgain(motion);
+  });
 
   return (
     <section ref={root} className="hero" id="top" aria-labelledby={labelledBy}>

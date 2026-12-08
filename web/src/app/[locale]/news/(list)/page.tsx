@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { JsonLd } from '@/components/bits';
+import JsonLd from '@/components/JsonLd';
 import Glyph from '@/components/concept/Glyph';
 import { PageHead, PostCard } from '@/components/concept/parts';
 import { isLocale } from '@/i18n/config';

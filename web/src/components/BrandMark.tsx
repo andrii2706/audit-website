@@ -3,10 +3,10 @@
  * TEMPORARY: redrawn from the PNG in the client's brief. Replace the paths (and public/logo.svg, app/icon.svg)
  * with the original vector file once the client sends it.
  */
-export const BRAND_SWOOSH = '#4cb6dc';
-export const BRAND_LETTERS = '#3c8ec8';
+const BRAND_SWOOSH = '#4cb6dc';
+const BRAND_LETTERS = '#3c8ec8';
 
-export const BRAND_PATHS = {
+const BRAND_PATHS = {
   swooshTop: 'M38 14C61 6 82 26 76 56c-4-18-17-34-38-42z',
   swooshBottom: 'M50 89C27 97 7 76 14 46c3 18 16 34 36 43z',
   b: 'M27 23h8.5v24A12.5 12.5 0 1 1 27 59zm12.5 25.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z',

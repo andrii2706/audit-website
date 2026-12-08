@@ -5,6 +5,8 @@ import path from 'node:path';
 import { applyContentUpdates, clientLogos, CONTENT_UPDATES, INDUSTRY_PHOTOS, industryPhotos, servicePhotosStock } from '../src/seed/updates';
 import * as legacy from '../src/seed/legacy';
 import * as structure from '../src/seed/structure';
+import ukContent from '../src/seed/content/uk';
+import { teamOrder } from '../src/seed/content-updates/team-order';
 
 /** A strapi stand-in with just the core store the updates runner uses. */
 function fakeStrapi(initial: string[] | null = null) {
@@ -442,5 +444,37 @@ describe('servicePhotosStock (2026-12-07-service-photos-stock)', () => {
     expect(await servicePhotosStock(strapi as any)).toEqual(['service photos set: 2', 'kept: 2']);
     expect(uploads.map((u) => u.files.originalFilename)).toEqual(['a.jpg', 'b.jpg']);
     expect(updates.map((u) => [u.documentId, u.locale, u.status])).toEqual([['a', 'uk', 'published'], ['a', 'en', 'published'], ['b', 'uk', 'published'], ['b', 'en', 'published']]);
+  });
+});
+
+describe('team order (client 08.12.2026)', () => {
+  const schema = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/api/team-member/content-types/team-member/schema.json'), 'utf8'));
+  const uk = ukContent.team;
+
+  it('pins Tsupryk first and Koval second; the rest share one value; new members get none (they go last)', () => {
+    expect(structure.teamOrder).toHaveLength(structure.teamCount);
+    const pinned = structure.teamOrder.map((o, k) => [o, uk[k].name] as const).filter(([o]) => o < structure.TEAM_ORDER_REST);
+    expect(pinned.sort(([a], [b]) => a - b).map(([, name]) => name)).toEqual(['Цуприк Наталія Андріївна', 'Коваль Андрій Іванович']);
+    expect(schema.attributes.order.default).toBeUndefined();
+  });
+
+  it('writes the order into both languages of each member it finds and lists the ones it does not', async () => {
+    const updates: { documentId: string; locale: string; order: unknown }[] = [];
+    const strapi = {
+      contentType: () => ({ options: { draftAndPublish: false } }),
+      documents: () => ({
+        findFirst: async ({ filters }: { filters: { name: string } }) =>
+          filters.name === uk[1].name ? null : { documentId: `doc-${uk.findIndex((m) => m.name === filters.name)}` },
+        update: async ({ documentId, locale, data }: { documentId: string; locale: string; data: { order: unknown } }) => {
+          updates.push({ documentId, locale, order: data.order });
+        },
+      }),
+    };
+    const notes = await teamOrder(strapi as any);
+    expect(notes).toEqual([`team order set: ${uk.length - 1}`, `not found: ${uk[1].name}`]);
+    expect(updates).toContainEqual({ documentId: 'doc-0', locale: 'uk', order: 1 });
+    expect(updates).toContainEqual({ documentId: 'doc-0', locale: 'en', order: 1 });
+    expect(updates).toContainEqual({ documentId: 'doc-2', locale: 'en', order: 2 });
+    expect(updates.filter((u) => u.documentId === 'doc-1')).toEqual([]);
   });
 });

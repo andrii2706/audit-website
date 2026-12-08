@@ -64,8 +64,16 @@ export const audiences = [
   { order: 4, services: ['perevirka-zvitu-diia-city', 'perevirka-zvitu-defence-city', 'nadannia-vpevnenosti', 'finansova-ekspertyza'] },
 ];
 
-/** Team members in display order (texts in content.team, same order). Photos: to be provided by the client. */
+/** Team members (texts in content.team, same order). Photos: to be provided by the client. */
 export const teamCount = 7;
+
+/**
+ * «Порядок» of the team members, by position in content.team (client 08.12.2026): Tsupryk first, Koval second, the
+ * rest share TEAM_ORDER_REST and the site lists them alphabetically by surname (web `lib/team-order.ts`). Members
+ * editors add get no «Порядок» (the field has no default) and come last, the newest at the bottom.
+ */
+export const TEAM_ORDER_REST = 3;
+export const teamOrder = [1, TEAM_ORDER_REST, 2, TEAM_ORDER_REST, TEAM_ORDER_REST, TEAM_ORDER_REST, TEAM_ORDER_REST];
 
 export const articles = [
   { slug: 'reorhanizatsiia-biznesu', readingMinutes: 5 },
