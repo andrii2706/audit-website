@@ -4,7 +4,8 @@
  * title and arrow white in both themes. Hover: the usual lift, the photo zooms a little.
  */
 @layer components {
-  .svc.svc-photo { isolation: isolate; overflow: hidden; border-color: transparent; background: var(--brand-navy, #0d0d3e); color: #fff; }
+  /* The navy fallback stays inside the border (padding-box): under the transparent 1px border it drew a dark outline round the photo (client 08.12.2026: «бордер чорний дуже видно»). */
+  .svc.svc-photo { isolation: isolate; overflow: hidden; border-color: transparent; background: var(--brand-navy, #0d0d3e) padding-box; color: #fff; }
   .svc-photo .svc-img { position: absolute; inset: 0; z-index: -2; }
   .svc-photo .svc-img img { transition: scale 1s var(--ease); }
   .svc-photo::after {
@@ -20,9 +21,9 @@
   .svc-row .svc-ex { display: block; -webkit-line-clamp: unset; overflow: visible; }
   /* There the text block is taller: the shade turns dark from the middle down, so the lines stay readable on bright photos. */
   .svc-row.svc-photo::after { background: linear-gradient(180deg, rgba(13, 13, 62, .55) 0%, rgba(13, 13, 62, .15) 20%, rgba(13, 13, 62, .78) 46%, rgba(13, 13, 62, .95) 100%); }
-  .svc.svc-photo:hover { background: var(--brand-navy, #0d0d3e); color: #fff; }
+  .svc.svc-photo:hover { background: var(--brand-navy, #0d0d3e) padding-box; color: #fff; }
   .svc-photo:hover .svc-n { color: #fff; }
   .svc-photo:hover .svc-img img { scale: 1.06; }
-  :root[data-theme="dark"] .svc.svc-photo, :root[data-theme="dark"] .svc.svc-photo:hover { background: var(--brand-navy, #0d0d3e); color: #fff; }
+  :root[data-theme="dark"] .svc.svc-photo, :root[data-theme="dark"] .svc.svc-photo:hover { background: var(--brand-navy, #0d0d3e) padding-box; color: #fff; }
   @media (prefers-reduced-motion: reduce) { .svc-photo .svc-img img { transition: none; } .svc-photo:hover .svc-img img { scale: none; } }
 }
