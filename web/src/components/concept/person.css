@@ -8,11 +8,16 @@
   .team .person-link .person-body { flex: 1; padding-right: 56px; }
   .team .person-go { position: absolute; right: 22px; bottom: 24px; display: inline-flex; color: var(--muted); transition: color .3s, translate .4s var(--ease); }
   .team .person-link:hover .person-go { color: var(--ink); translate: 4px 0; }
-  /* Team page: an opened biography makes only its own card taller, not the whole row. */
-  .team.team-page { align-items: start; }
+  /*
+   * Every card of a list the same size (client 08.12.2026): all rows as tall as the tallest card; the body fills the
+   * card and the experience line sits at its bottom, so a card without credentials or experience keeps its place.
+   */
+  .team { grid-auto-rows: 1fr; }
+  .team .person-body { flex: 1; }
+  .team .person-full .exp { margin-top: auto; }
   /* Team page: the member a link points at — clear of the sticky header and marked. */
   .team-page .person { scroll-margin-top: 112px; transition: border-color .4s, box-shadow .4s; }
-  /* :target covers a typed or reloaded address, [data-hit] a Next.js navigation (OpenTargetBio). */
+  /* :target covers a typed or reloaded address, [data-hit] a Next.js navigation (HighlightTarget). */
   .team-page .person:is(:target, [data-hit]) { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
   @media (prefers-reduced-motion: reduce) {
     .team .person-link, .team .person-go { transition: none; }

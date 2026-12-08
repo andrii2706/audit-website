@@ -318,7 +318,7 @@ export default async function HomePage({ params }: Props) {
             {home?.teamSubtitle && <p className="lead c-center muted">{home.teamSubtitle}</p>}
             <ul className="team">
               {team.slice(0, 4).map((m, i) => (
-                <PersonCard key={m.documentId} m={m} i={i} href={`/${locale}/team#${memberAnchor(m)}`} labels={{ bio: dict.pages.teamMore, qualification: dict.pages.teamQualification }} />
+                <PersonCard key={m.documentId} m={m} i={i} href={`/${locale}/team#${memberAnchor(m)}`} labels={{ qualification: dict.pages.teamQualification }} />
               ))}
             </ul>
             <div className="c-right"><Link className="fxlink" href={`/${locale}/team`}>{t(c.wholeTeam, { n: team.length })} <Arrow /></Link></div>

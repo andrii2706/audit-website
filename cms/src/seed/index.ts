@@ -385,8 +385,6 @@ export async function seedIfEmpty(strapi: Core.Strapi) {
         ...m,
         // Auditor register numbers and the lawyer's certificate come from the old site.
         credential: reg ? [m.credential, L.registryLabel(reg)].filter(Boolean).join(' · ') : m.credential,
-        // No biographies on the site (client, 27.11.2026).
-        bio: null,
         order: structure.teamOrder[k],
       });
       if (first) ids.team[k] = d.documentId;

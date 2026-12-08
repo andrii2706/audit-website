@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import JsonLd from '@/components/JsonLd';
-import OpenTargetBio from '@/components/concept/OpenTargetBio';
+import HighlightTarget from '@/components/concept/HighlightTarget';
 import { PageHead, PersonCard } from '@/components/concept/parts';
 import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/get-dictionary';
@@ -29,15 +29,15 @@ export default async function TeamPage({ params }: Props) {
       <section className="section section-tight">
         <div className="wrap">
           <ul className="team team-page">
-            {team.map((m, i) => <PersonCard key={m.documentId} m={m} i={i} full labels={{ bio: dict.pages.teamMore, qualification: dict.pages.teamQualification }} />)}
+            {team.map((m, i) => <PersonCard key={m.documentId} m={m} i={i} full labels={{ qualification: dict.pages.teamQualification }} />)}
           </ul>
-          <OpenTargetBio />
+          <HighlightTarget />
         </div>
       </section>
       {team.map((m) => (
         <JsonLd
           key={m.documentId}
-          data={{ '@context': 'https://schema.org', '@type': 'Person', name: m.name, jobTitle: m.role, description: m.bio ?? undefined, worksFor: { '@id': `${SITE_URL}/#organization` } }}
+          data={{ '@context': 'https://schema.org', '@type': 'Person', name: m.name, jobTitle: m.role, worksFor: { '@id': `${SITE_URL}/#organization` } }}
         />
       ))}
     </>

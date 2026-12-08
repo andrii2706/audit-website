@@ -72,7 +72,6 @@ export type TeamMember = {
   role: string;
   credential?: string | null;
   experience?: string | null;
-  bio?: string | null;
   photo?: Media;
   order?: number | null;
   createdAt?: string;

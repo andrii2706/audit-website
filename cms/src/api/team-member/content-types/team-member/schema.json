@@ -44,14 +44,6 @@
         }
       }
     },
-    "bio": {
-      "type": "text",
-      "pluginOptions": {
-        "i18n": {
-          "localized": true
-        }
-      }
-    },
     "photo": {
       "type": "media",
       "multiple": false,
