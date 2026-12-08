@@ -16,6 +16,10 @@
   .svc-photo .svc-foot { margin-top: auto; }
   .svc-photo .svc-foot h3 { font-weight: 500; text-shadow: 0 1px 12px rgba(0, 0, 0, .35); }
   .svc-photo .svc-ex { color: rgba(255, 255, 255, .85); text-shadow: 0 1px 10px rgba(0, 0, 0, .35); }
+  /* Services page (client 08.12.2026: «поправ текст»): the whole short text, not three lines cut off mid-word with «…». */
+  .svc-row .svc-ex { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  /* There the text block is taller: the shade turns dark from the middle down, so the lines stay readable on bright photos. */
+  .svc-row.svc-photo::after { background: linear-gradient(180deg, rgba(13, 13, 62, .55) 0%, rgba(13, 13, 62, .15) 20%, rgba(13, 13, 62, .78) 46%, rgba(13, 13, 62, .95) 100%); }
   .svc.svc-photo:hover { background: var(--brand-navy, #0d0d3e); color: #fff; }
   .svc-photo:hover .svc-n { color: #fff; }
   .svc-photo:hover .svc-img img { scale: 1.06; }

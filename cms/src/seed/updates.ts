@@ -38,6 +38,8 @@ export const CONTENT_UPDATES: ContentUpdate[] = [
   { id: '2026-12-07-report-files-rest', run: reportFiles },
   // Client 08.12.2026: Tsupryk first, Koval second, the rest alphabetically.
   { id: '2026-12-08-team-order', run: teamOrder },
+  // Client 08.12.2026: photos for the consulting and legal services (only empty covers are filled).
+  { id: '2026-12-08-service-photos-rest', run: servicePhotos },
 ];
 
 /** Runs every update this database hasn't had yet (after the seed, so a fresh database is marked as up to date too). */

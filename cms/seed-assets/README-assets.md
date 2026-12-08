@@ -13,14 +13,20 @@ Files the CMS puts into its media library by itself (see `src/seed/updates.ts`).
   https://www.pexels.com/video/8382429/ — Pexels License. Prepared for the site: the first 20 s of the 4K original,
   1920×1080, 30 fps, no sound, H.264 CRF 27, faststart (≈3.2 MB).
 
-- `services/<slug>.jpg` — one photo per audit service (field «Обкладинка», the home tiles; updates
-  `2026-12-07-service-photos` and `2026-12-07-service-photos-stock`). Free photos from Pexels (Pexels License: free
+- `services/<slug>.jpg` — one photo per service (field «Обкладинка», the home tiles and the services page; updates
+  `2026-12-07-service-photos`, `2026-12-07-service-photos-stock` and, for the consulting and legal services,
+  `2026-12-08-service-photos-rest`). Free photos from Pexels (Pexels License: free
   for commercial use, no attribution needed), chosen for each service on 07.12.2026, resized to max 1600 px
   (very tall ones centre-cropped to 3:4). Pexels ids: obovyazkovyy-audyt 8296977, initsiatyvnyy-audyt 7888809,
   perevirka-zvitu-diia-city 12899191, due-diligence 7821674, nadannia-vpevnenosti 8428059, uzghodzheni-protsedury
   8293635, peredprodazhnyi-audyt 6814340, ohliad-promizhnoi-zvitnosti 7054380, audyt-neprybutkovykh-orhanizatsii
   7156178, perevirka-zvitu-defence-city 3912981, taksonomiia-xbrl 5834234, pidhotovka-do-e-audytu 6779226,
-  audyt-dlia-nktspfr 5831251. To change a photo: Strapi → Послуга → «Обкладинка».
+  audyt-dlia-nktspfr 5831251. Consulting and legal services (08.12.2026, 1600 px wide): podatkove-planuvannia 7433839,
+  podatkovyi-konsaltynh 8439657, metodolohiia-obliku-msfz 7658352, reorhanizatsiia-likvidatsiia 8473782,
+  finansova-ekspertyza 7580704, rozrobka-biznes-planiv 7693692, kompleksnyi-analiz-diialnosti 4990534,
+  biznes-konsaltynh 36765718, legal-due-diligence 8112131, korporatyvne-pravo 7875891, sudove-predstavnytstvo 5668481,
+  dohovirne-pravo-zed 14020705, suprovid-hrantiv-mtd 17178100, litsenzuvannia-akredytatsiia 9858904,
+  finansovyi-monitorynh 8353773, ekspertni-konsultatsii 8112148, yurydychnyi-suprovid-biznesu 8731037. To change a photo: Strapi → Послуга → «Обкладинка».
 
 - `industries/*.jpg` — photos for the home «Галузі» slider (update `2026-12-07-industry-photos`, map `INDUSTRY_PHOTOS`
   in `src/seed/updates.ts`): ONUR Group pictures, with their permission (agro, production, road works, a

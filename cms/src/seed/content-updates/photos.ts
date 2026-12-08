@@ -7,9 +7,9 @@ import { LOCALES, SVC, HOME, save, uploadSeedAsset, type Strapi } from './shared
 export const SERVICE_PHOTOS_DIR = 'services';
 
 /**
- * Client 07.12.2026: every audit service has a photo (the home slider shows it with the short text and a button).
- * Puts `seed-assets/services/<slug>.jpg` onto the service's `cover` unless it already has one; services without a
- * shipped photo are listed and left alone.
+ * Client 07.12.2026: every audit service has a photo; 08.12.2026: the consulting and legal services too («немає
+ * фоток»). Puts `seed-assets/services/<slug>.jpg` onto the service's `cover` unless it already has one, so a run
+ * after new files were added only fills the services still without a photo.
  */
 export async function servicePhotos(strapi: Strapi): Promise<string[]> {
   const dir = path.join(strapi.dirs.app.root, 'seed-assets', SERVICE_PHOTOS_DIR);
