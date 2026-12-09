@@ -68,10 +68,9 @@ Particulary, if necessary, we will prepare a detailed Letter to the management w
 
 ### Your advantages:
 
-- A team of certified (registered) auditors of a national company with 13 years of experience and an impeccable reputation works for you, which is authorized to conduct inspections of Diya City residents in accordance with this Law;
+- A team of certified auditors of a company with 15 years of experience works for you, authorized to conduct such inspections in accordance with the Law;
 - You will fulfill the mandatory reporting requirements to confirm the right to apply the preferential tax regime;
-- Reducing the risk of making wrong decisions based on unverified or unreliable information;
-- Identification of the company's hidden reserves and legal reduction of the tax burden.
+- Reducing the risk of making wrong decisions based on unverified or unreliable information.
 `),
     'podatkovyi-konsaltynh': md(`
 ### Offering Taxation Solutions
@@ -122,19 +121,13 @@ We work together with companies operating both within and beyond Ukraine. We off
   },
   newServices: {
     'audyt-dlia-nktspfr': {
-      title: 'Audit for Capital Markets and Financial Services',
-      excerpt: 'Audit of professional issuers and market professionals that meets all the requirements set by the National Securities and Stock Market Commission.',
+      title: 'Audit for the Capital Markets and the Financial Services Market',
+      excerpt: 'We will audit professional capital market participants, asset management companies (AMCs), investment firms, corporate investment funds (CIFs), collective investment institutions (CIIs), leasing and financial companies.',
       badge: 'NSSMC',
       body: md(`
 Turning to our statutory audit services, you can be sure that our Business Partners Audit Firm will meet all the requirements set by the National Securities and Stock Market Commission.
 
-We conduct audit of professional issuers and market professionals, i.e.:
-
-- Asset management companies;
-- Joint investment institutions (JII, CIF);
-- Traders in securities;
-- Depositary establishments and holders;
-- Issuers of securities.
+We will audit professional capital market participants, asset management companies (AMCs), investment firms, corporate investment funds (CIFs), collective investment institutions (CIIs), leasing and financial companies.
 
 According to law, or to be more precise to Article 8 of the Law of Ukraine ‘Re Audit Activities, subject to audit are certain Ukrainian enterprises in certain events. Statutory audit of business and financial activities, for instance, is aimed at confirming the accuracy and completeness of annual/quarterly reports submitted by:
 
@@ -157,16 +150,13 @@ Depending on the needs of a client the indicated services may be provided in ful
 `),
     },
     'rozrobka-biznes-planiv': {
+      // Client 09.12.2026: only help with a business plan, its analysis and the income and expense forecast (see uk.ts).
       title: 'Development of business plans',
-      excerpt: 'If you are interested in some idea connected with business, you can always order a business plan for it.',
+      excerpt: 'Help with developing a business plan, its analysis, and calculating the forecast of income and expenses of an investment project.',
       body: md(`
-### Business plans designing
-
-If you are interested in some idea connected with business, you can always order a business plan for it.
-
-After the designing of a business plan, assessment of its efficiency and taking decision to launch a new project a lot of new organizational issues may arise, for example, registration of a new enterprise, licensing etc. Also a need to keep accounting and tax keeping, choosing optimal tax system may arise.
-
-We are ready to help you and to give you our support in critical situations!
+- Help with developing a business plan;
+- Its analysis;
+- Calculating the forecast of income and expenses of an investment project.
 `),
     },
     'kompleksnyi-analiz-diialnosti': {
@@ -330,9 +320,9 @@ We work in accordance with the requirements of international auditing standards 
 **Actual location**: 9a, Lemkivska street, Office center "On Lemkivska", office 21, Lviv, Ukraine. Tel. (032)249-36-61, 0673705846, 0503173661 e-mail: businesspartners@ukr.net
 
 - The audit firm is included in sections 3 and 4 of the Register of audit firms that have the right to conduct mandatory audits and audits of socially significant enterprises under number 4463;
-- Successfully passed a scheduled inspection to control the quality of audit services of the Quality Inspectorate of the Public Supervision Authority for Auditing, Order #1-kja of February 03, 2023 and an inspection to monitor the implementation of mandatory recommendations, Order #25 of April 25, 2024;
+- Successfully passed the quality control review of audit services, Order No. 36-кя of 22.06.2026;
 - The firm is included in the list of independent auditors who have passed the selection procedure and can be involved in the verification of costs for projects within the framework of joint operational programs of cross-border cooperation "European Neighborhood Instrument 2014-2020". Ukraine-Poland-Belarus, Ukraine-Hungary-Romania-Slovakia;
-- Professional liability (civil-legal liability) is insured at JSC Insurance Company "Brokbusiness", Contract #002704440/025, dated November 03, 2022, term of the contract: from December, 12, 2022 to December 11, 2023, total insurance amount UAH 10,000,000.
+- The firm has insured its professional liability to third parties.
 
 ### Quality management system for audit services
 

@@ -163,6 +163,8 @@ export type Homepage = {
   heroSubtitle?: string | null;
   /** Video for the hero window (the client's film about the plants); without it the window shows the canvas globe. */
   heroVideo?: Media;
+  /** Still photo for the hero window (client 09.12.2026); when set, it is shown instead of the video. */
+  heroImage?: Media;
   quickServices?: Pick<Service, 'documentId' | 'title' | 'slug'>[];
   deadlineTitle?: string | null;
   deadlineDate?: string | null;
@@ -350,6 +352,7 @@ export const getHomepage = (locale: Locale) =>
     'populate[industries][populate][image][fields][1]': 'alternativeText',
     'populate[estimateBullets]': true,
     'populate[heroVideo]': true,
+    'populate[heroImage]': true,
   });
 
 export const getAboutPage = (locale: Locale) =>

@@ -8,7 +8,7 @@ import { CONTENT, LOCALES, SVC, TEAM, HOME, CAT, ABOUT, CAREER, GLOBAL, ARTICLE,
 /**
  * Client's changes of 27.11.2026: audit first. Accounting service removed; «Передпродажний аудит» and
  * «Підготовка до е-аудиту (SAF-T UA)» added; home tiles 03 = Дія Сіті, 05 = Надання впевненості, 07 = Передпродажний
- * аудит (audit only); «Надання впевненості» word for word from the brief (p. 3); no biography for Natalia Tsupryk;
+ * аудит (audit only; removed 09.12.2026, folded into due diligence); «Надання впевненості» word for word from the brief (p. 3); no biography for Natalia Tsupryk;
  * search titles for the audit services; home services heading «Аудиторські послуги».
  */
 export async function auditFocus(strapi: Strapi): Promise<string[]> {
@@ -24,7 +24,8 @@ export async function auditFocus(strapi: Strapi): Promise<string[]> {
   // 2. Two new audit services.
   const list = allServices();
   const audit = await strapi.documents(CAT).findFirst({ filters: { slug: 'audyt' } } as any);
-  for (const slug of ['peredprodazhnyi-audyt', 'pidhotovka-do-e-audytu']) {
+  // A service the seed no longer has (peredprodazhnyi-audyt, removed 09.12.2026) is not created any more.
+  for (const slug of ['peredprodazhnyi-audyt', 'pidhotovka-do-e-audytu'].filter((x) => list.some((s) => s.slug === x))) {
     if (await strapi.documents(SVC).findFirst({ filters: { slug } } as any)) continue;
     const s = list.find((x) => x.slug === slug)!;
     let documentId = '';

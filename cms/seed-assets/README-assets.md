@@ -13,13 +13,18 @@ Files the CMS puts into its media library by itself (see `src/seed/updates.ts`).
   https://www.pexels.com/video/8382429/ — Pexels License. Prepared for the site: the first 20 s of the 4K original,
   1920×1080, 30 fps, no sound, H.264 CRF 27, faststart (≈3.2 MB).
 
+- `hero-handshake.jpg` — still photo for the home page's first screen (Homepage → «Заставка — фото»; shown instead of
+  the video). The client's own picture, sent on 09.12.2026 («ця фотка має бути замість відео на заставці»): two
+  business silhouettes shaking hands in front of a glass wall. Converted from PNG to JPEG (quality 85), size kept
+  (734×1195, ≈100 KB). Attached by `2026-12-09-hero-image` when the field is empty.
+
 - `services/<slug>.jpg` — one photo per service (field «Обкладинка», the home tiles and the services page; updates
   `2026-12-07-service-photos`, `2026-12-07-service-photos-stock` and, for the consulting and legal services,
   `2026-12-08-service-photos-rest`). Free photos from Pexels (Pexels License: free
   for commercial use, no attribution needed), chosen for each service on 07.12.2026, resized to max 1600 px
   (very tall ones centre-cropped to 3:4). Pexels ids: obovyazkovyy-audyt 8296977, initsiatyvnyy-audyt 7888809,
   perevirka-zvitu-diia-city 12899191, due-diligence 7821674, nadannia-vpevnenosti 8428059, uzghodzheni-protsedury
-  8293635, peredprodazhnyi-audyt 6814340, ohliad-promizhnoi-zvitnosti 7054380, audyt-neprybutkovykh-orhanizatsii
+  8293635, ohliad-promizhnoi-zvitnosti 7054380, audyt-neprybutkovykh-orhanizatsii
   7156178, perevirka-zvitu-defence-city 3912981, taksonomiia-xbrl 5834234, pidhotovka-do-e-audytu 6779226,
   audyt-dlia-nktspfr 5831251. Consulting and legal services (08.12.2026, 1600 px wide): podatkove-planuvannia 7433839,
   podatkovyi-konsaltynh 8439657, metodolohiia-obliku-msfz 7658352, reorhanizatsiia-likvidatsiia 8473782,

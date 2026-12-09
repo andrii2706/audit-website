@@ -2,6 +2,10 @@ import type { Core } from '@strapi/strapi';
 import type { ContentUpdate } from './content-updates/shared';
 import { aboutNoTransferPricing, auditFocus, briefComplete, briefVerbatim, capitalMarketsTitle, diiaCitySecond, hrRecordsAudit, industriesWithWhom, noBiographies, removeArticles2018, statsCooperation, statsWording } from './content-updates/texts';
 import { heroMining, heroVideo } from './content-updates/hero-video';
+import { heroImage } from './content-updates/hero-image';
+import { insuranceShort, qualityOrder2026, registryHeading } from './content-updates/registry-0912';
+import { diiaCityTitle, financialSectorLine, ngoNoMonitoring, removePresaleAudit, reorganisationPostCut } from './content-updates/client-0912-evening';
+import { businessPlanText, capitalMarketsService, diiaCityAdvantages } from './content-updates/old-site-0912-evening';
 import { clientServicePhotos, industryPhotos, servicePhotos, servicePhotosStock, newTeamMembers, teamPhotos } from './content-updates/photos';
 import { clientLogos, removeClients } from './content-updates/client-logos';
 import { reportFiles } from './content-updates/report-files';
@@ -64,6 +68,21 @@ export const CONTENT_UPDATES: ContentUpdate[] = [
   { id: '2026-12-09-service-photos-pinterest', run: clientServicePhotos },
   // Client 09.12.2026: the 2018 posts of the old site off the blog.
   { id: '2026-12-09-remove-2018-posts', run: removeArticles2018 },
+  // Client 09.12.2026 (evening): Дія Сіті title, issuers line, pre-sale audit folded into due diligence, post cut,
+  // no financial monitoring for NGOs; old-site texts (Дія Сіті advantages, business plans, service 13); hero photo.
+  { id: '2026-12-09-diia-city-title', run: diiaCityTitle },
+  { id: '2026-12-09-financial-sector-line', run: financialSectorLine },
+  { id: '2026-12-09-remove-presale-audit', run: removePresaleAudit },
+  { id: '2026-12-09-reorganisation-post-cut', run: reorganisationPostCut },
+  { id: '2026-12-09-ngo-no-monitoring', run: ngoNoMonitoring },
+  { id: '2026-12-09-diia-city-advantages', run: diiaCityAdvantages },
+  { id: '2026-12-09-business-plan-text', run: businessPlanText },
+  { id: '2026-12-09-capital-markets-service', run: capitalMarketsService },
+  { id: '2026-12-09-hero-image', run: heroImage },
+  // Client 09.12.2026 (late): register heading «Номер в реєстрі аудиторів та САД 4463», short insurance line, order 36-кя.
+  { id: '2026-12-09-registry-heading', run: registryHeading },
+  { id: '2026-12-09-insurance-short', run: insuranceShort },
+  { id: '2026-12-09-quality-order-2026', run: qualityOrder2026 },
 ];
 
 /** Runs every update this database hasn't had yet (after the seed, so a fresh database is marked as up to date too). */

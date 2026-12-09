@@ -4,10 +4,12 @@
  *   HomeHero); while the hero is pinned it opens to the whole screen. Before hydration this file draws the same dot in
  *   the flow (the hero already one screen tall), then `.hero--scene` takes over at the same place: the pinned rules of
  *   concept.css without their clip-path, the window drawn with transforms set from JS.
- * - Short windows and reduced motion: a square rounded card under the heading, the video plays in it.
+ * - Short windows and reduced motion: a square rounded card under the heading, the video plays (or the photo shows) in it.
  */
 @layer components {
   .hero .media-foot { font-size: 13px; }
+  /* The client's still photo (Homepage heroImage) fills the window exactly like the video (concept.css .media-video). */
+  .hero .media-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 
   /* Static: the square card. */
   .hero:not(.hero--scene) { height: auto; overflow: visible; }
@@ -33,5 +35,6 @@
 
   .hero.hero--scene .hero-stage { clip-path: none; }
   .hero.hero--scene .hero-stage .media { border-radius: 0; transform-origin: 0 0; will-change: transform; contain: paint; }
-  .hero.hero--scene .media-video, .hero.hero--scene .media-canvas, .hero.hero--scene .media-shade { will-change: transform; }
+  .hero.hero--scene .media-image, .hero.hero--scene .media-video, .hero.hero--scene .media-canvas,
+  .hero.hero--scene .media-shade { will-change: transform; }
 }

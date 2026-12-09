@@ -71,6 +71,18 @@
         }
       }
     },
+    "heroImage": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ],
+      "pluginOptions": {
+        "i18n": {
+          "localized": false
+        }
+      }
+    },
     "quickServices": {
       "type": "relation",
       "relation": "oneToMany",

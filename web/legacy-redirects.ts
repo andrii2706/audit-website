@@ -1,6 +1,7 @@
 /**
  * Permanent (308) redirects from the URLs of the client's previous Joomla site (bp-audit.com.ua) to the new
- * pages, so search results, bookmarks and links from other sites keep working after the switch.
+ * pages, so search results, bookmarks and links from other sites keep working after the switch; also from pages of the
+ * new site that were removed later (`retiredPages`).
  * Next runs these before proxy.ts, so locale detection doesn't interfere. Not used by the static Pages demo.
  */
 type Redirect = { source: string; destination: string; permanent: true };
@@ -33,11 +34,21 @@ const pages: [string, string][] = [
 /** `/en/about` and `/en/news` are real pages on the new site, so their English variants are not redirected. */
 const sameOnNewSite = new Set(['/about', '/news']);
 
+/** Pages of the new site that were removed later; the same path in every language leads to the replacement. */
+const retiredPages: [string, string][] = [
+  // «Передпродажний аудит» duplicated the due diligence service and was folded into it (client, 09.12.2026).
+  ['/services/peredprodazhnyi-audyt', '/services/due-diligence'],
+];
+const siteLocales = ['uk', 'en'] as const;
+
 export const legacyRedirects: Redirect[] = [
   ...pages.map(([from, to]) => ({ source: from, destination: `/uk${to}`, permanent: true as const })),
   ...pages
     .filter(([from]) => !sameOnNewSite.has(from))
     .map(([from, to]) => ({ source: `/en${from}`, destination: `/en${to}`, permanent: true as const })),
+  ...retiredPages.flatMap(([from, to]) =>
+    siteLocales.map((locale) => ({ source: `/${locale}${from}`, destination: `/${locale}${to}`, permanent: true as const })),
+  ),
   // Joomla entry points and the old PDF folder.
   { source: '/index.php', destination: '/uk', permanent: true },
   { source: '/index.php/:path*', destination: '/uk', permanent: true },

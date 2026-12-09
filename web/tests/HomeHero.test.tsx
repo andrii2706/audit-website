@@ -17,6 +17,7 @@ import HomeHero, { windowFrame } from '@/components/concept/HomeHero';
 
 let observed: (visible: boolean) => void = () => {};
 beforeEach(() => {
+  observed = () => {};
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal(
     'IntersectionObserver',
@@ -53,6 +54,29 @@ describe('HomeHero picture', () => {
     expect(play).toHaveBeenCalled();
     observed(false);
     expect(pause).toHaveBeenCalled();
+  });
+
+  it('shows the CMS photo instead of the video, eagerly loaded and with nothing to play', () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    const { container } = render(
+      <HomeHero {...props} videoSrc="http://cms.test/uploads/plant.mp4" imageSrc="http://cms.test/uploads/handshake.jpg" />,
+    );
+    const img = container.querySelector('img.media-image') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('http://cms.test/uploads/handshake.jpg');
+    expect(img.getAttribute('alt')).toBe('');
+    expect(img.getAttribute('loading')).toBe('eager');
+    expect(img.getAttribute('fetchpriority')).toBe('high');
+    expect(container.querySelector('video')).toBeNull();
+    expect(container.querySelector('canvas')).toBeNull();
+    observed(true);
+    expect(play).not.toHaveBeenCalled();
+    expect(globe.play).not.toHaveBeenCalled();
+  });
+
+  it('keeps the video when there is no photo', () => {
+    const { container } = render(<HomeHero {...props} videoSrc="http://cms.test/uploads/plant.mp4" imageSrc={null} />);
+    expect(container.querySelector('video.media-video')).not.toBeNull();
+    expect(container.querySelector('img')).toBeNull();
   });
 
   it('starts on the first scroll or tap when the browser refused to autoplay; and once loaded', async () => {

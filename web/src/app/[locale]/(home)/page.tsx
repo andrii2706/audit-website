@@ -84,6 +84,7 @@ export default async function HomePage({ params }: Props) {
       <HomeHero
         labelledBy="hero-title"
         videoSrc={mediaUrl(home?.heroVideo ?? null)}
+        imageSrc={mediaUrl(home?.heroImage ?? null)}
         head={
           <>
             <HeroArt />

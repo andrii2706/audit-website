@@ -506,9 +506,9 @@ describe('client edits of 09.12.2026', () => {
       en: { documentId: 's', title: 'Statutory Audit for the National Securities and Stock Market Commission', seo: { id: 3, metaTitle: 'Statutory audit for the NSSMC', metaDescription: 'd' } },
     });
     expect(await capitalMarketsTitle(f.strapi as any)).toEqual(['uk: title', 'en: title, seo']);
-    expect(f.updates[0].data.title).toBe('Аудит для ринку капіталів та фінансові послуги');
-    expect(f.updates[1].data.title).toBe('Audit for Capital Markets and Financial Services');
-    expect(f.updates[1].data.seo).toMatchObject({ metaTitle: 'Audit for capital markets and financial services', metaDescription: expect.any(String) });
+    expect(f.updates[0].data.title).toBe('Аудит для ринку капіталів та ринку фінансових послуг');
+    expect(f.updates[1].data.title).toBe('Audit for the Capital Markets and the Financial Services Market');
+    expect(f.updates[1].data.seo).toMatchObject({ metaTitle: 'Audit for the capital and financial services markets', metaDescription: expect.any(String) });
     expect(f.updates[1].data.seo).not.toHaveProperty('id');
     const own = fakeDocs({ uk: { documentId: 's', title: 'Свій заголовок' } });
     expect(await capitalMarketsTitle(own.strapi as any)).toEqual(['nothing to change']);

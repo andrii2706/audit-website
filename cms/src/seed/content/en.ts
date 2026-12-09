@@ -35,7 +35,7 @@ const en: SiteContent = {
       deliverables: [
         'Audit of annual financial statements of large, medium and small companies (including extractive companies) prepared under IFRS or Ukrainian GAAP',
         'Audit of consolidated and combined financial statements of groups and holdings of any complexity',
-        'Audits for the financial sector and issuers: securities issuers, professional stock-market participants and financial companies (except banks)',
+        'Audits for issuers, professional capital-market participants and financial companies: securities issuers, professional stock-market participants and financial companies (except banks)',
         'Audit of sustainability (ESG) reporting in line with current European and international requirements',
       ],
       body: [],
@@ -67,10 +67,6 @@ const en: SiteContent = {
       ],
       body: [],
     },
-    'peredprodazhnyi-audyt': {
-      title: 'Pre-sale audit (due diligence)',
-      excerpt: 'A comprehensive review of the accounting, financial and tax risks before a company is bought or sold.',
-    },
     'pidhotovka-do-e-audytu': {
       title: 'Preparing for e-audit (SAF-T UA)',
       excerpt: 'Technical and methodological support in preparing the standard audit file required by the State Tax Service.',
@@ -81,12 +77,12 @@ const en: SiteContent = {
       tags: ['NGOs', 'Charities', 'Grants'],
     },
     'due-diligence': {
-      title: 'Financial and tax due diligence',
+      title: 'Financial and tax due diligence (pre-sale audit)',
       excerpt: 'A comprehensive review of accounting, financial and tax risks before buying or selling a company or raising investment.',
       tags: ['Acquisitions', 'Divestments', 'Investment'],
     },
     'perevirka-zvitu-diia-city': {
-      title: 'Review of initial and annual Diia City resident reports',
+      title: 'Review of the initial and annual Compliance Report of a Diia City Resident',
       excerpt: 'Verifying the reliability of Diia City residents’ initial and annual compliance reports.',
       badge: 'Diia City',
     },
@@ -245,7 +241,7 @@ const en: SiteContent = {
         p('The transfer of property, rights and obligations is documented in a transfer deed or a separation balance sheet. For these documents to be reliable, it is worth counting assets and liabilities beforehand, reconciling balances with counterparties and the tax authorities, and checking the state of accounting and tax records.'),
         p('Assess the tax consequences separately: how the transfer of assets will be reflected, what happens to tax liabilities and overpayments, and whether the successor faces additional tax risks.'),
         h2('How we help'),
-        p('The Business Partners team supports reorganisations end to end: we advise on accounting and taxes, prepare separation balance sheets and liquidation documents, perform a voluntary audit to confirm them, and our lawyers handle corporate procedures and registration of changes. Send us a request and we will assess your situation and propose a plan.'),
+        p('The Business Partners team supports reorganisations end to end: we advise on accounting and taxes, prepare separation balance sheets and liquidation documents.'),
       ],
     },
     'do-uvahy-rezydentiv-diia-city': {
@@ -401,7 +397,7 @@ const en: SiteContent = {
       'Scale, structure, optimise or reorganise the business',
       'Protect the company legally and in tax matters',
     ],
-    registryTitle: 'Audit register and quality control',
+    registryTitle: 'No. 4463 in the Register of Auditors and Audit Entities',
     registry: [
       p('The firm is included in the Register of Auditors and Audit Entities maintained by the Audit Public Oversight Body of Ukraine, in particular:'),
       ul([

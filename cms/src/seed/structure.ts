@@ -39,9 +39,9 @@ export const services: { slug: string; cat: CategoryKey; homeOrder?: number; ste
   { slug: 'perevirka-zvitu-defence-city', cat: 'audit', steps: true },
   { slug: 'taksonomiia-xbrl', cat: 'audit' },
   { slug: 'uzghodzheni-protsedury', cat: 'audit', homeOrder: 6, steps: true },
-  // Two of the agreed procedures in the brief (p. 3–4) the client wants as services of their own (27.11.2026).
-  { slug: 'peredprodazhnyi-audyt', cat: 'audit', homeOrder: 7, steps: true },
-  { slug: 'pidhotovka-do-e-audytu', cat: 'audit', steps: true },
+  // One of the agreed procedures in the brief (p. 3–4) the client wants as a service of its own (27.11.2026). Its twin
+  // «Передпродажний аудит» was folded into due-diligence on 09.12.2026 (client); this one took its home tile.
+  { slug: 'pidhotovka-do-e-audytu', cat: 'audit', homeOrder: 7, steps: true },
   { slug: 'podatkove-planuvannia', cat: 'consulting' },
   { slug: 'podatkovyi-konsaltynh', cat: 'consulting' },
   { slug: 'metodolohiia-obliku-msfz', cat: 'consulting' },
@@ -61,7 +61,8 @@ export const services: { slug: string; cat: CategoryKey; homeOrder?: number; ste
 export const audiences = [
   { order: 1, services: ['obovyazkovyy-audyt', 'ohliad-promizhnoi-zvitnosti', 'taksonomiia-xbrl', 'metodolohiia-obliku-msfz'] },
   { order: 2, services: ['initsiatyvnyy-audyt', 'due-diligence', 'podatkove-planuvannia', 'korporatyvne-pravo'] },
-  { order: 3, services: ['audyt-neprybutkovykh-orhanizatsii', 'uzghodzheni-protsedury', 'suprovid-hrantiv-mtd', 'finansovyi-monitorynh'] },
+  // Client 09.12.2026: no financial monitoring for NGOs («заберіть звідти фінансовий моніторинг»).
+  { order: 3, services: ['audyt-neprybutkovykh-orhanizatsii', 'uzghodzheni-protsedury', 'suprovid-hrantiv-mtd'] },
   { order: 4, services: ['perevirka-zvitu-diia-city', 'perevirka-zvitu-defence-city', 'nadannia-vpevnenosti', 'finansova-ekspertyza'] },
 ];
 
