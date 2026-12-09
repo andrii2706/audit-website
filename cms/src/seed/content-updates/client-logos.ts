@@ -53,3 +53,18 @@ export async function clientLogos(strapi: Strapi): Promise<string[]> {
     ...(missing.length ? [`not shipped: ${missing.join(', ')}`] : []),
   ];
 }
+
+/** Clients taken off the «Нам довіряють» strip (client, 09.12.2026: «забрати Рік авто, Дністер, ФК Екскомбуд»). */
+export const REMOVED_CLIENTS = ['Дністер', 'Екскомбуд', 'Rik Auto'];
+
+/** Deletes the removed clients in every language. */
+export async function removeClients(strapi: Strapi): Promise<string[]> {
+  const removed: string[] = [];
+  for (const name of REMOVED_CLIENTS) {
+    const doc = await strapi.documents(CLIENT).findFirst({ locale: 'uk', filters: { name } } as any);
+    if (!doc) continue;
+    await strapi.documents(CLIENT).delete({ documentId: doc.documentId, locale: '*' } as any);
+    removed.push(name);
+  }
+  return [removed.length ? `clients removed: ${removed.join(', ')}` : 'nothing to remove'];
+}

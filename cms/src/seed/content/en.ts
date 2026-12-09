@@ -312,7 +312,7 @@ const en: SiteContent = {
       { title: 'Results in plain language', text: 'We keep to deadlines, answer difficult questions and give clear recommendations.' },
     ],
     stats: [
-      { value: '+1000', label: 'satisfied audit and assurance clients' },
+      { value: '+1000', label: 'completed engagements' },
       { value: '+15', label: 'years in the audit market' },
       { value: '+12', label: 'industries we are experts in' },
       { value: '95%', label: 'of satisfied clients continue working with us' },

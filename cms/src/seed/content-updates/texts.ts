@@ -308,3 +308,63 @@ export async function statsCooperation(strapi: Strapi): Promise<string[]> {
   }
   return notes.length ? notes : ['kept the editors’ wording'];
 }
+
+/** The tax-consulting list item the client dropped on 09.12.2026, and its replacement (the seed's text). */
+const HR_RECORDS_AUDIT = {
+  slug: 'podatkovyi-konsaltynh',
+  old: {
+    uk: 'Питань трансферного ціноутворення (консультації щодо складання звіту та обгрунтування методу);',
+    en: 'Transfer price formation issues (consultancy concerning report writing and method justification);',
+  },
+  fresh: { uk: 'Аудит кадрового обліку;', en: 'HR records audit;' },
+} as const;
+
+type BlockNode = { type: string; text?: string; children?: BlockNode[] };
+
+/** Copies the blocks with every text node equal to `from` replaced by `to`. */
+function replaceText(nodes: BlockNode[], from: string, to: string): BlockNode[] {
+  return nodes.map((n) => ({
+    ...n,
+    ...(n.text === from ? { text: to } : {}),
+    ...(n.children ? { children: replaceText(n.children, from, to) } : {}),
+  }));
+}
+
+/**
+ * Client, 09.12.2026: «серед послуг заберемо трансферне ціноутворення і додамо аудит кадрового обліку». In the
+ * «Практичний податковий консалтинг» list the transfer-pricing item becomes «Аудит кадрового обліку», where the
+ * shipped item is still there.
+ */
+export async function hrRecordsAudit(strapi: Strapi): Promise<string[]> {
+  const notes: string[] = [];
+  for (const locale of LOCALES) {
+    const d = await strapi.documents(SVC).findFirst({ filters: { slug: HR_RECORDS_AUDIT.slug }, locale } as any);
+    const description = (d?.description ?? []) as BlockNode[];
+    const old = HR_RECORDS_AUDIT.old[locale];
+    if (!d || !JSON.stringify(description).includes(JSON.stringify(old))) continue;
+    await save(strapi, SVC, d.documentId, locale, { description: replaceText(description, old, HR_RECORDS_AUDIT.fresh[locale]) });
+    notes.push(`${locale}: list item replaced`);
+  }
+  return notes.length ? notes : ['nothing to change'];
+}
+
+/** The «+1000» label as shipped, replaced by «виконаних завдань» (client, 09.12.2026). */
+const COMPLETED_TASKS = {
+  value: '+1000',
+  old: { uk: 'задоволених клієнтів з аудиту та надання впевненості', en: 'satisfied audit and assurance clients' },
+} as const;
+
+/** Client, 09.12.2026: «Де пише 1000+ клієнтів пишемо 1000+ виконаних завдань», unless an editor changed the label. */
+export async function statsCompletedTasks(strapi: Strapi): Promise<string[]> {
+  const notes: string[] = [];
+  for (const locale of LOCALES) {
+    const home = await strapi.documents(HOME).findFirst({ locale, populate: ['stats'] } as any);
+    const stats = (home?.stats ?? []) as { id?: number; value: string; label: string }[];
+    const old = COMPLETED_TASKS.old[locale];
+    if (!home || !stats.some((s) => s.label === old)) continue;
+    const fresh = CONTENT[locale].homepage.stats.find((s) => s.value === COMPLETED_TASKS.value)!.label;
+    await save(strapi, HOME, home.documentId, locale, { stats: stats.map(({ id: _id, ...s }) => (s.label === old ? { ...s, label: fresh } : s)) });
+    notes.push(`${locale}: stat label`);
+  }
+  return notes.length ? notes : ['kept the editors’ wording'];
+}

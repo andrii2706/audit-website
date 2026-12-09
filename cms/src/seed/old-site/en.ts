@@ -86,7 +86,7 @@ Forget about any problems with your Tax Office – rely on our consultancy on ta
 - Verifying financing costs;
 - Verifying grant-related costs;
 - Investigating fraud and dispute services;
-- Transfer price formation issues (consultancy concerning report writing and method justification);
+- HR records audit;
 - Consultancy concerning tax implications of making business contracts;
 - Representing customer’s interests at a Tax Office, together with filing an appeal against a decision by a Tax Office to apply penal sanctions.
 

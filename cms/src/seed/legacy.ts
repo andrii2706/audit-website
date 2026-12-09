@@ -28,7 +28,10 @@ export const legacyArticles = [
   { slug: 'optova-torhivlia-pyvom-filiieiu', readingMinutes: 6, date: '2018-10-02T09:00:00.000Z' },
 ];
 
-/** Client logos («Нам довіряють»). Names = the logos' alt texts on the old site; check them before launch. */
+/**
+ * Client logos («Нам довіряють»). Names = the logos' alt texts on the old site; check them before launch.
+ * Дністер, Екскомбуд and Rik Auto were removed at the client's request on 09.12.2026 (`REMOVED_CLIENTS`).
+ */
 export const clients: { name: string; sourceUrl: string }[] = [
   { name: 'Galka', sourceUrl: '/images/2019/12/22/galka.jpg' },
   { name: 'Ензим', sourceUrl: '/images/2019/12/23/enzym-logo.jpg' },
@@ -36,12 +39,9 @@ export const clients: { name: string; sourceUrl: string }[] = [
   { name: 'Електронтранс', sourceUrl: '/images/2019/12/23/electrontrans.jpg' },
   { name: 'Шувар', sourceUrl: '/images/2019/12/23/shuvar.jpg' },
   { name: 'Скарбниця', sourceUrl: '/images/2019/12/23/skarbnytsa.jpg' },
-  { name: 'Дністер', sourceUrl: '/images/2019/12/23/logo-dnister.jpg' },
-  { name: 'Екскомбуд', sourceUrl: '/images/2019/12/23/logo-exkombud.jpg' },
   { name: 'Козятинхліб', sourceUrl: '/images/2019/12/23/hlib.jpg' },
   { name: 'LPP', sourceUrl: '/images/2019/12/23/logo-lpp.jpg' },
   { name: 'LPK', sourceUrl: '/images/2019/12/23/lpk.jpg' },
-  { name: 'Rik Auto', sourceUrl: '/images/2019/12/23/rik-auto.jpg' },
   { name: 'Дрогобич хліб', sourceUrl: '/images/2019/12/23/logo-drogobych.jpg' },
   { name: 'Ikadan', sourceUrl: '/images/2018/10/02/logo-ikadan.jpg' },
   { name: 'J&L', sourceUrl: '/images/2018/10/02/jl-logo.jpg' },

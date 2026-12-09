@@ -7,7 +7,8 @@ import * as legacy from '../src/seed/legacy';
 import * as structure from '../src/seed/structure';
 import ukContent from '../src/seed/content/uk';
 import { teamOrder } from '../src/seed/content-updates/team-order';
-import { capitalMarketsTitle, industriesWithWhom, statsCooperation } from '../src/seed/content-updates/texts';
+import { REMOVED_CLIENTS, removeClients } from '../src/seed/content-updates/client-logos';
+import { capitalMarketsTitle, hrRecordsAudit, industriesWithWhom, statsCompletedTasks, statsCooperation } from '../src/seed/content-updates/texts';
 import { TEAM_PHOTOS, TEAM_PHOTOS_DIR, teamPhotos } from '../src/seed/content-updates/photos';
 
 /** A strapi stand-in with just the core store the updates runner uses. */
@@ -544,5 +545,38 @@ describe('client edits of 09.12.2026', () => {
     expect(f.updates).toEqual([{ locale: 'uk', data: { photo: 9 } }, { locale: 'en', data: { photo: 9 } }]);
     const own = fakeDocs({ uk: { documentId: 'm', photo: { id: 4 } } });
     expect(await teamPhotos(own.strapi as any)).toEqual(['kept own photo: Цуприк Наталія Андріївна']);
+  });
+
+  it('replaces the transfer-pricing item of the tax-consulting list, keeps the other items and an editor\'s list', async () => {
+    const item = (text: string) => ({ type: 'list-item', children: [{ type: 'text', text }] });
+    const list = (...texts: string[]) => [{ type: 'paragraph', children: [{ type: 'text', text: 'Вступ' }] }, { type: 'list', format: 'unordered', children: texts.map(item) }];
+    const f = fakeDocs({
+      uk: { documentId: 's', description: list('Виправлення помилок в податковій звітності;', 'Питань трансферного ціноутворення (консультації щодо складання звіту та обгрунтування методу);') },
+      en: { documentId: 's', description: list('An editor rewrote this list.') },
+    });
+    expect(await hrRecordsAudit(f.strapi as any)).toEqual(['uk: list item replaced']);
+    expect(f.updates).toEqual([{ locale: 'uk', data: { description: list('Виправлення помилок в податковій звітності;', 'Аудит кадрового обліку;') } }]);
+  });
+
+  it('relabels the +1000 stat as «виконаних завдань», keeps an editor\'s label', async () => {
+    const f = fakeDocs({
+      uk: { documentId: 'h', stats: [{ id: 1, value: '+1000', label: 'задоволених клієнтів з аудиту та надання впевненості' }, { id: 2, value: '+15', label: 'років' }] },
+      en: { documentId: 'h', stats: [{ value: '+1000', label: 'An editor wrote this' }] },
+    });
+    expect(await statsCompletedTasks(f.strapi as any)).toEqual(['uk: stat label']);
+    expect(f.updates).toEqual([{ locale: 'uk', data: { stats: [{ value: '+1000', label: 'виконаних завдань' }, { value: '+15', label: 'років' }] } }]);
+  });
+
+  it('deletes the removed clients in every language and keeps them out of the seed', async () => {
+    const deleted: any[] = [];
+    const strapi = {
+      documents: () => ({
+        findFirst: async ({ filters }: any) => (filters.name === 'Екскомбуд' ? null : { documentId: `d-${filters.name}` }),
+        delete: async (a: any) => { deleted.push(a); },
+      }),
+    };
+    expect(await removeClients(strapi as any)).toEqual(['clients removed: Дністер, Rik Auto']);
+    expect(deleted).toEqual([{ documentId: 'd-Дністер', locale: '*' }, { documentId: 'd-Rik Auto', locale: '*' }]);
+    for (const name of REMOVED_CLIENTS) expect(legacy.clients.map((c) => c.name)).not.toContain(name);
   });
 });

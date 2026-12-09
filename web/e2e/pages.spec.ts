@@ -119,9 +119,6 @@ test('a team card on the home page opens that person on the team page', async ({
   await expect(target).toHaveCount(1);
   await expect(target.locator('h3')).toHaveText(name);
   await expect(target).toBeInViewport();
-  // its biography is open (when the member has one)
-  const bio = target.locator('details.bio');
-  if (await bio.count()) await expect(bio).toHaveAttribute('open', '');
   // a typed or reloaded address does the same
   await page.reload();
   await expect(page.locator('.team-page .person[data-hit] h3')).toHaveText(name);
@@ -154,5 +151,18 @@ test('dark theme: follows the device, the header button switches it and the choi
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'light');
   await expect(page.getByRole('button', { name: 'Увімкнути темну тему' })).toBeVisible();
+  // The browser switches its theme (client 08.12.2026: «тема не трекає … браузера»): the site follows it again,
+  // while open and on the next visit.
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Увімкнути світлу тему' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.reload();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
   await ctx.close();
 });

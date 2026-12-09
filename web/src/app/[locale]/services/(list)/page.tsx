@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import JsonLd from '@/components/JsonLd';
 import { Label, PageHead, SvcCard } from '@/components/concept/parts';
 import { isLocale } from '@/i18n/config';
-import { t } from '@/i18n/format';
 import { getDictionary } from '@/i18n/get-dictionary';
 import { trail } from '@/lib/breadcrumbs';
 import { buildMetadata, pageUrl } from '@/lib/seo';
@@ -27,7 +26,7 @@ export default async function ServicesPage({ params }: Props) {
 
   return (
     <>
-      <PageHead locale={locale} crumbs={trail(dict, 'services')} crumbsLabel={dict.nav.breadcrumbs} title={dict.pages.servicesTitle} intro={t(dict.pages.servicesIntro, { n: services.length })}>
+      <PageHead locale={locale} crumbs={trail(dict, 'services')} crumbsLabel={dict.nav.breadcrumbs} title={dict.pages.servicesTitle} intro={dict.pages.servicesIntro}>
         <nav className="chips page-chips" aria-label={dict.nav.services}>
           {groups.map(({ c, list }) => (
             <a key={c.documentId} className="chip chip-light" href={`#${c.slug}`}>{c.name} <span className="mono">{list.length}</span></a>

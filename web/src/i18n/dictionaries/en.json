@@ -76,7 +76,7 @@
   },
   "common": {
     "copySource": "Source",
-    "allServices": "All services ({n})",
+    "allServices": "Our services ({n})",
     "allPosts": "All insights",
     "details": "Learn more →",
     "more": "Learn more",
@@ -155,8 +155,8 @@
     "orCall": "Or call us:"
   },
   "pages": {
-    "servicesTitle": "All services",
-    "servicesIntro": "Three areas — audit and assurance, consulting, legal and tax services. {n} services in total.",
+    "servicesTitle": "Our services",
+    "servicesIntro": "Main areas — audit, consulting services, legal services.",
     "servicesDescription": "Statutory and voluntary audit, reviews, Diia City and Defence City report checks, consulting, IFRS, legal and tax services.",
     "audiencesTitle": "Who we work with",
     "audiencesIntro": "Choose your type of business — we will show the services that solve your tasks.",

@@ -1,9 +1,9 @@
 import type { Core } from '@strapi/strapi';
 import type { ContentUpdate } from './content-updates/shared';
-import { auditFocus, briefComplete, briefVerbatim, capitalMarketsTitle, industriesWithWhom, noBiographies, statsCooperation } from './content-updates/texts';
+import { auditFocus, briefComplete, briefVerbatim, capitalMarketsTitle, hrRecordsAudit, industriesWithWhom, noBiographies, statsCompletedTasks, statsCooperation } from './content-updates/texts';
 import { heroMining, heroVideo } from './content-updates/hero-video';
 import { industryPhotos, servicePhotos, servicePhotosStock, teamPhotos } from './content-updates/photos';
-import { clientLogos } from './content-updates/client-logos';
+import { clientLogos, removeClients } from './content-updates/client-logos';
 import { reportFiles } from './content-updates/report-files';
 import { teamOrder } from './content-updates/team-order';
 
@@ -46,6 +46,12 @@ export const CONTENT_UPDATES: ContentUpdate[] = [
   { id: '2026-12-09-industries-with-whom', run: industriesWithWhom },
   { id: '2026-12-09-team-photos', run: teamPhotos },
   { id: '2026-12-09-stats-cooperation', run: statsCooperation },
+  // Client 09.12.2026: transfer pricing out of the tax-consulting list, «Аудит кадрового обліку» in its place.
+  { id: '2026-12-09-hr-records-audit', run: hrRecordsAudit },
+  // Client 09.12.2026: «1000+ виконаних завдань» instead of «… клієнтів».
+  { id: '2026-12-09-stats-completed-tasks', run: statsCompletedTasks },
+  // Client 09.12.2026: Дністер, Екскомбуд and Rik Auto off the «Нам довіряють» strip.
+  { id: '2026-12-09-remove-clients', run: removeClients },
 ];
 
 /** Runs every update this database hasn't had yet (after the seed, so a fresh database is marked as up to date too). */
