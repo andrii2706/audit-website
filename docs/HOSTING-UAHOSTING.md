@@ -35,16 +35,29 @@ ssh root@<IP> 'STAGING_LEAD_TO=you@example.com bash /root/bp-setup/setup.sh'
 
 | Step | Result |
 | --- | --- |
-| Packages | Node 22, nginx, PM2, certbot, sqlite3, fail2ban, unattended-upgrades, ufw, fonts-dejavu-core (watermark text) |
+| Packages | Node 22, nginx, PM2, certbot, sqlite3, rclone, fail2ban, unattended-upgrades, ufw, fonts-dejavu-core (watermark text) |
 | Swap | 2 GB (the Strapi admin build needs it) |
 | User `deploy` | Owns `/srv/audit` (production) and `/srv/audit-staging`; PM2 starts with the server |
 | Secrets | `shared/cms.env` + `shared/web.env.local` per environment, all keys generated, `chmod 600`; `STRAPI_URL` internal, `STRAPI_PUBLIC_URL` = the `cms.` address |
-| nginx | `scripts/server/nginx/*` → sites for `bp-audit.com.ua`, `cms.`, `staging.`, `cms-staging.`; rate limits; password on the staging website |
+| nginx | `scripts/server/nginx/*` → sites for `bp-audit.com.ua`, `cms.`, `staging.`, `cms-staging.`; `www.` → 301 to `https://bp-audit.com.ua`; rate limits; password on the staging website |
 | Security | ufw (SSH + HTTP/HTTPS only), fail2ban (SSH + nginx limits), automatic security updates, SSH keys only |
-| Backups | `/usr/local/bin/bp-audit-backup` every night 03:15 → `/srv/backups`, 14 days |
+| Backups | `/usr/local/bin/bp-audit-backup` every night 03:15 → `/srv/backups` (mode 700), 14 days: database, uploads, env files; optional off-server copy (`/etc/bp-audit-backup.env`) — see [Backups](#backups) |
+| Logs | `pm2-logrotate` for `deploy`: 10 MB per file, 14 files kept, gzip, rotated daily |
 | GitHub | Deploy key for Actions; the values for the GitHub secrets are written to `/root/github-secrets.txt` |
 
 It prints the staging website password once (or set `STAGING_PASSWORD=`). Variables: see the header of the script.
+
+Re-running it is safe: secrets, the staging password and `/etc/bp-audit-backup.env` are kept, and an nginx site file
+that certbot has already extended with HTTPS (it contains `ssl_certificate`) is **left as it is** with a notice, so
+the TLS blocks survive. `FORCE_NGINX=1` re-renders such files from the templates (e.g. to pick up new rate limits);
+the HTTPS blocks are then gone until you run certbot again:
+
+```bash
+FORCE_NGINX=1 bash /root/bp-setup/setup.sh
+certbot certificates                                         # the names and domains of the existing certificates
+certbot --nginx --reinstall --redirect -d cms.bp-audit.com.ua -d staging.bp-audit.com.ua -d cms-staging.bp-audit.com.ua
+certbot --nginx --reinstall --redirect -d bp-audit.com.ua -d www.bp-audit.com.ua   # only after launch day
+```
 
 Then on the server:
 
@@ -59,6 +72,8 @@ Don't touch `MX`, `mail`, `webmail`, `autodiscover`, `TXT` (mail). Check: `nsloo
 
 ```bash
 certbot --nginx -d cms.bp-audit.com.ua -d staging.bp-audit.com.ua -d cms-staging.bp-audit.com.ua
+systemctl list-timers | grep certbot      # certbot.timer must be listed (renews twice a day when due)
+certbot renew --dry-run                   # must end with "Congratulations, all simulated renewals succeeded"
 ```
 
 ## 3. GitHub
@@ -104,7 +119,9 @@ Preview production before the switch: add `<IP> bp-audit.com.ua` to your `hosts`
 
 1. cPanel → Backup: download `public_html` + the Joomla database (keep the old site on the hosting for 2–4 weeks).
 2. Zone Editor: A `bp-audit.com.ua` and `www` → VPS IP. Wait until `nslookup` shows it (up to 4 h).
-3. `certbot --nginx -d bp-audit.com.ua -d www.bp-audit.com.ua`
+3. `certbot --nginx -d bp-audit.com.ua -d www.bp-audit.com.ua` — `www` must be on the certificate too: nginx answers
+   `https://www.…` itself (with the 301 to `https://bp-audit.com.ua`), so it needs a valid certificate for that name.
+   Then `certbot renew --dry-run`.
 4. `pm2 restart audit-cms` (as `deploy`) — refreshes the site's page cache.
 5. Checks: [DEPLOYMENT.md → Production checklist](DEPLOYMENT.md#production-checklist), `npm run check-mail -- you@example.com` in `/srv/audit/current/web`.
 6. Google Search Console / Bing: verification codes → `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` in
@@ -116,6 +133,66 @@ Rollback of the switch: put the old IP back in the two A records.
 
 - Content: editors change it in the admin — no deploy.
 - Code: push to `staging` → check → PR `staging → main` → production. A failed deploy keeps the previous version running.
-- Logs: `pm2 logs audit-web`, `pm2 logs audit-cms`. Backups: `/srv/backups` (copy them off the server weekly:
-  `scp deploy@<IP>:/srv/backups/* D:\backups\bp-audit\`).
-- Restore a backup: see the header of `scripts/server/backup.sh`.
+- Logs: `pm2 logs audit-web`, `pm2 logs audit-cms` (rotated by pm2-logrotate; old files in `~deploy/.pm2/logs/*.gz`).
+- Backups: see below. Restore: the header of `scripts/server/backup.sh`.
+
+## Backups
+
+Every night at 03:15 `bp-audit-backup` (= `scripts/server/backup.sh`, as `deploy`) writes into `/srv/backups`
+(mode 700, owner `deploy`; log: `/srv/backups/backup.log`), kept 14 days:
+
+| File | Content |
+| --- | --- |
+| `data-<date>.db` | SQLite snapshot: content + leads |
+| `uploads-<date>.tgz` | images and PDFs uploaded in the admin |
+| `env-<date>.tgz` (mode 600) | `shared/cms.env` + `shared/web.env.local` — `APP_KEYS`, `ENCRYPTION_KEY`, `API_TOKEN_SALT`, the website token. Without them a restored database is useless. |
+
+**Production only.** Staging (`/srv/audit-staging`) is not backed up: its content is a copy for previews and its
+leads are tests.
+
+**Off-server copy (recommended).** A backup on the same disk doesn't survive losing the VPS. With rclone (installed by
+setup.sh) the script also copies each night's files to a remote and deletes remote copies older than 30 days:
+
+```bash
+sudo -u deploy -H rclone config     # e.g. Google Drive remote "gdrive", then a `crypt` remote "gdrive-crypt" on gdrive:bp-audit
+                                    # (Drive needs a browser: answer "n" to auto config and run `rclone authorize "drive"` on your PC)
+nano /etc/bp-audit-backup.env       # uncomment BACKUP_RCLONE_REMOTE=gdrive-crypt:bp-audit (optionally BACKUP_REMOTE_KEEP_DAYS=30)
+sudo -u deploy -H bp-audit-backup && tail -3 /srv/backups/backup.log   # "Off-server copy done → …"
+```
+
+- Use an encrypted (`crypt`) remote: the env archive holds the site's secrets.
+- Save `~deploy/.config/rclone/rclone.conf` (or at least the crypt passwords) in the password manager. Without it the
+  encrypted copies can't be read after losing the server.
+- Without `BACKUP_RCLONE_REMOTE` the log says «Off-server copy skipped» each night. A failed upload is logged as
+  «Off-server copy FAILED», the local backups stay, and the script exits 1.
+- Without rclone, copy the files off by hand weekly: `scp deploy@<IP>:/srv/backups/*-<date>.* D:\backups\bp-audit\`
+  (keep the `env-*` files as safe as passwords).
+
+## Already set-up server: one-time commands
+
+setup.sh does all of this on a new server. On a server prepared before these changes, run as root:
+
+```bash
+# New backup script (adds the env files and the off-server copy) + its settings file + private backup folder
+scp -r scripts/server root@<IP>:/root/bp-setup      # from your computer first
+install -m 755 /root/bp-setup/backup.sh /usr/local/bin/bp-audit-backup
+apt-get install -y rclone
+chown deploy:deploy /srv/backups && chmod 700 /srv/backups
+# then create /etc/bp-audit-backup.env (root:deploy, 640) — or simply re-run setup.sh, which does all of the above
+
+# PM2 log rotation (as deploy)
+sudo -u deploy -H pm2 install pm2-logrotate
+sudo -u deploy -H pm2 set pm2-logrotate:max_size 10M
+sudo -u deploy -H pm2 set pm2-logrotate:retain 14
+sudo -u deploy -H pm2 set pm2-logrotate:compress true
+sudo -u deploy -H pm2 set pm2-logrotate:rotateInterval '0 0 * * *'
+
+# Certificate renewal
+systemctl list-timers | grep certbot
+certbot renew --dry-run
+```
+
+Re-running `bash /root/bp-setup/setup.sh` is the simplest way (it keeps secrets and HTTPS site files). It does **not**
+add the `www` → `bp-audit.com.ua` redirect to a production site file that already has HTTPS (the `cms.` certificate
+counts). To add it: `FORCE_NGINX=1 bash /root/bp-setup/setup.sh`, then the `certbot --reinstall` lines of
+[section 1](#1-prepare-the-server--one-command) (the second one only once the main domain has its certificate).

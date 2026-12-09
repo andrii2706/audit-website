@@ -165,7 +165,7 @@ Full list with file locations: `docs/SECURITY.md`. When changing related code ke
 - Lead form: honeypot + `startedAt` minimum fill time + `leadLimiter`/`leadGlobalLimiter`; all field cleaning in `lib/lead.ts`. The demo (`web/demo/actions.ts`) reuses `parseLead`.
 - `/api/revalidate`: `secretMatches()` + blocked in nginx.
 - CMS: `ensureSecurityBaseline` (no public sign-up, no public lead permissions) and `ensurePublicPermissions` (content API closed) run on every start; no `strapi::poweredBy`; CORS from `PUBLIC_URL` + `SITE_URL` (or `CORS_ORIGINS`); admin login rate limit in `config/admin.ts`.
-- Server: `scripts/server/` (setup.sh, nginx templates with rate limits incl. page GETs, `/api/` closed on the CMS host, hotlink protection, `X-Real-IP`, fail2ban, backup). `valid_referers` must not repeat a name already in `server_names` (nginx refuses to start). The app trusts `X-Real-IP`/last `X-Forwarded-For` hop for rate limiting, so nginx must stay in front.
+- Server: `scripts/server/` (setup.sh, nginx templates with rate limits incl. page GETs, `/api/` closed on the CMS host, hotlink protection, `X-Real-IP`, `www` → apex 301 (`www-redirect.conf.template`, production only), fail2ban, pm2-logrotate, backup incl. the env files + optional rclone copy). setup.sh keeps a site file that already contains `ssl_certificate` (certbot's HTTPS) unless `FORCE_NGINX=1`. `valid_referers` must not repeat a name already in `server_names` (nginx refuses to start). The app trusts `X-Real-IP`/last `X-Forwarded-For` hop for rate limiting, so nginx must stay in front.
 - CMS dependencies: Strapi 5.61.0 with `overrides` for `nodemailer` and `zod@^4` (security fixes). Re-run `npm audit --omit=dev` after upgrades. Vitest is 4.x in both apps (3.x had critical advisories); the advisories still left in the CMS are inside Strapi itself (see `docs/SECURITY.md`). npm 10.9 crashes when re-resolving the lockfiles (`reading 'edgesOut'`): `npm ci` works, change dependencies with `npx npm@11.21.2 install …`.
 
 ## CI/CD
@@ -175,6 +175,7 @@ Full list with file locations: `docs/SECURITY.md`. When changing related code ke
   - a push to `staging` / `main` rsyncs the code to the VPS and runs `scripts/server-deploy.sh`.
 - `scripts/server-deploy.sh` builds in `releases/<id>`, health-checks, rolls back on failure, and links secrets/data from `shared/`.
 - What is uploaded is controlled by `.deployignore`. Setup: `docs/CI-CD.md`.
+- `.github/dependabot.yml` (weekly, minor+patch grouped per directory, Strapi/Next/React majors ignored; PRs merged by hand) and `.github/workflows/audit.yml` (weekly `npm audit --omit=dev --audit-level=high`; fails for web, only reports for cms).
 - The CMS must type-check **without** `cms/types/generated` (it isn't in git), so don't rely on generated Strapi types.
 
 ## GitHub Pages preview

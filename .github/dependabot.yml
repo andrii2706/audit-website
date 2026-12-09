@@ -1,0 +1,57 @@
+# Weekly dependency update PRs (docs/CI-CD.md → Dependency updates). They run the same check + e2e jobs as any PR
+# (.github/workflows/deploy.yml) and are merged by hand.
+# Majors of Strapi, Next.js and React are upgraded by hand (migration guides, Strapi's own advisories — docs/SECURITY.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /cms
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # All @strapi/* packages are pinned to one version and must move together; a separate PR, so it can be
+      # declined (docs/SECURITY.md: stay on the current Strapi until a release has fewer advisories) without
+      # holding back the rest.
+      strapi:
+        patterns: ['@strapi/*']
+        update-types: [minor, patch]
+      cms-minor-patch:
+        patterns: ['*']
+        exclude-patterns: ['@strapi/*']
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '@strapi/*'
+        update-types: [version-update:semver-major]
+      - dependency-name: react
+        update-types: [version-update:semver-major]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      web-minor-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: next
+        update-types: [version-update:semver-major]
+      - dependency-name: react
+        update-types: [version-update:semver-major]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns: ['*']

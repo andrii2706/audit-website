@@ -40,7 +40,8 @@ Checked on 2026-11-09 (production build + CMS + nginx config from `scripts/serve
 | Server | Unpatched OS | `unattended-upgrades` installs security updates daily | `setup.sh` |
 | Server | Version disclosure, slow clients | `server_tokens off`, body/header timeouts | `bp-audit-http.conf` |
 | Server | Dotfiles | nginx denies `/.*` except `/.well-known/` | nginx template |
-| Data | Loss | Nightly SQLite snapshot + uploads archive, 14 days; copy off-server weekly | `scripts/server/backup.sh` |
+| Data | Loss | Nightly SQLite snapshot + uploads archive + env files (mode 600, `/srv/backups` 700), 14 days, production only; optional encrypted off-server copy with rclone (`/etc/bp-audit-backup.env`) | `scripts/server/backup.sh`, `scripts/server/setup.sh` |
+| Dependencies | Known vulnerabilities | Weekly Dependabot PRs (merged by hand) + weekly `npm audit --omit=dev` workflow | `.github/dependabot.yml`, `.github/workflows/audit.yml` |
 | Deploys | Broken release taking the site down | Health checks + automatic rollback; production deploys can require your approval in GitHub | `scripts/server-deploy.sh`, GitHub environment |
 
 ## Verified

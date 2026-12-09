@@ -32,7 +32,7 @@ Then `PAGES_DEMO=1` switches `next.config.ts` to `output: 'export'` with the Pag
 
 | Event | What happens |
 | --- | --- |
-| Pull request to `main` / `staging` | **check** only: install, lint, unit tests, build, type-check |
+| Pull request to `main` / `staging` (also Dependabot's, [section 6](#6-dependency-updates)) | **check** + **e2e**: install, lint, unit tests, build, type-check, Playwright |
 | Push to `staging` | check → deploy to the **staging** environment |
 | Push to `main` | check → deploy to the **production** environment (or **staging**, see below) |
 | Actions → *CI / Deploy* → *Run workflow* | choose `staging` / `production` by hand, or `auto` (rules above) |
@@ -232,7 +232,40 @@ ln -sfn $PREV current && pm2 save
 
 Or: Actions → *CI / Deploy* → *Run workflow* on an older commit / tag.
 
-## 6. Troubleshooting
+## 6. Dependency updates
+
+**Dependabot** (`.github/dependabot.yml`) opens update PRs every Monday, at most 5 open per directory:
+
+| Directory | PRs |
+| --- | --- |
+| `/cms` | one PR for all minor/patch updates (`cms-minor-patch`), a separate one for the `@strapi/*` packages (`strapi`, they move together) |
+| `/web` | one PR for all minor/patch updates (`web-minor-patch`) |
+| GitHub Actions | one PR for all action updates |
+
+Majors of `@strapi/*`, `next`, `react` and `react-dom` are ignored: those upgrades are done by hand (migration guides,
+Strapi's own advisories — see [SECURITY.md](SECURITY.md)). Other majors come as single PRs.
+
+Dependabot PRs go through the same **check** and **e2e** jobs as any PR (`deploy.yml`; they need no secrets) and are
+**merged by hand** — never auto-merged. Before merging a `strapi` PR, compare `npm audit --omit=dev` with the list in
+SECURITY.md (a newer Strapi has reported *more* advisories before; decline the PR then).
+
+If a Dependabot PR fails at `npm ci` (lockfile out of sync): npm 10.9 crashes while re-resolving these lockfiles
+(`reading 'edgesOut'`, CLAUDE.md → Security), so regenerate the lockfile on the PR branch with npm 11 and push:
+
+```bash
+git fetch origin && git checkout dependabot/npm_and_yarn/<branch>
+cd cms            # or web
+npx npm@11.21.2 install && git commit -am "Regenerate lockfile" && git push
+```
+
+**Weekly audit** (`.github/workflows/audit.yml`, Monday 06:00 UTC, or Actions → *Dependency audit* → *Run workflow*):
+`npm ci` + `npm audit --omit=dev --audit-level=high` in `cms` and `web`; the result and the full output are in the
+run's **summary**.
+- `web` fails the run on any high/critical advisory (GitHub e-mails you).
+- `cms` never fails the run (`continue-on-error`): Strapi itself still carries known high advisories (SECURITY.md).
+  Its job turns red but the run stays green — open the summary and look for packages that are not on SECURITY.md's list.
+
+## 7. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |

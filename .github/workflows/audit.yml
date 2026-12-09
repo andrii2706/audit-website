@@ -1,0 +1,73 @@
+# Weekly `npm audit` of the production dependencies (docs/CI-CD.md → Dependency updates).
+#   web: fails on any high/critical advisory.
+#   cms: never fails the run — Strapi 5 itself still carries known high advisories (listed and assessed in
+#        docs/SECURITY.md → npm audit); compare the job summary with that list.
+
+name: Dependency audit
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'   # Monday 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: npm audit — ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: ${{ matrix.known-advisories }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: cms
+            known-advisories: true
+          - app: web
+            known-advisories: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+
+      - name: Install
+        working-directory: ${{ matrix.app }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: npm audit --omit=dev --audit-level=high
+        working-directory: ${{ matrix.app }}
+        env:
+          APP: ${{ matrix.app }}
+          KNOWN_ADVISORIES: ${{ matrix.known-advisories }}
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=high > audit.txt 2>&1
+          code=$?
+          set -e
+          {
+            echo "### npm audit — $APP (production dependencies, high and critical)"
+            if [ "$code" = 0 ]; then
+              echo "No high or critical advisories."
+            elif [ "$KNOWN_ADVISORIES" = true ]; then
+              echo "Advisories found. Known ones inside Strapi are listed in docs/SECURITY.md (npm audit) —"
+              echo "this job does not fail the run; check for packages that are **not** on that list."
+            else
+              echo "**High or critical advisories found** — fix them (\`npx npm@11.21.2 audit fix\`, see CLAUDE.md → Security)."
+            fi
+            echo
+            echo "Result: \`$(grep -E 'vulnerabilit' audit.txt | tail -n 1)\`"
+            echo
+            echo '<details><summary>Full output</summary>'
+            echo
+            echo '```'
+            cat audit.txt
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"

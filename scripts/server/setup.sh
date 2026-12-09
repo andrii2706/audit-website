@@ -6,11 +6,14 @@
 # On the server:      DOMAIN=bp-audit.com.ua STAGING_LEAD_TO=you@example.com bash /root/bp-setup/setup.sh
 #
 # What it does (docs/HOSTING-UAHOSTING.md, docs/SECURITY.md):
-#   packages (Node 22, nginx, PM2, certbot, sqlite3, fail2ban, unattended-upgrades) · 2 GB swap · user `deploy` ·
+#   packages (Node 22, nginx, PM2, certbot, sqlite3, rclone, fail2ban, unattended-upgrades) · 2 GB swap · user `deploy` ·
 #   /srv/audit (production) + /srv/audit-staging · secrets in shared/cms.env + shared/web.env.local · nginx sites with
-#   rate limits · password on the staging website · firewall (SSH + HTTP/HTTPS only) · fail2ban · automatic security
-#   updates · nightly backups · SSH key-only login · a deploy key for GitHub Actions.
+#   rate limits, www → apex redirect · password on the staging website · firewall (SSH + HTTP/HTTPS only) · fail2ban ·
+#   automatic security updates · nightly backups (+ optional off-server copy, /etc/bp-audit-backup.env) · PM2 log
+#   rotation · SSH key-only login · a deploy key for GitHub Actions.
 # It does NOT touch DNS and does not request certificates (DNS must point here first): see the summary at the end.
+# An nginx site file that certbot has already extended with HTTPS (it contains `ssl_certificate`) is kept as it is,
+# so a re-run never drops the TLS blocks; FORCE_NGINX=1 re-renders it (then run certbot again, docs/HOSTING-UAHOSTING.md).
 #
 # Variables (all optional):
 #   DOMAIN            main domain                         (bp-audit.com.ua)
@@ -20,6 +23,7 @@
 #   STAGING_USER      login for the staging website       (client)
 #   STAGING_PASSWORD  password for it                     (generated and shown once if empty)
 #   SKIP_STAGING=1    production only
+#   FORCE_NGINX=1     re-render the nginx site files even when certbot has added HTTPS to them (drops those blocks)
 #   RENDER_ONLY=<dir> write the nginx and env files into <dir> and exit (used by the tests; changes nothing)
 set -euo pipefail
 
@@ -31,6 +35,7 @@ STAGING_LEAD_TO="${STAGING_LEAD_TO:-}"
 STAGING_USER="${STAGING_USER:-client}"
 STAGING_PASSWORD="${STAGING_PASSWORD:-}"
 SKIP_STAGING="${SKIP_STAGING:-0}"
+FORCE_NGINX="${FORCE_NGINX:-0}"
 RENDER_ONLY="${RENDER_ONLY:-}"
 
 log() { printf '\n\033[1;34m▶ %s\033[0m\n' "$*"; }
@@ -49,6 +54,25 @@ render_site() {
   fi
   sed -e "s|{{SITE_HOSTS}}|$2|g" -e "s|{{CMS_HOST}}|$3|g" -e "s|{{WEB_PORT}}|$4|g" -e "s|{{CMS_PORT}}|$5|g" \
       -e "s|{{STAGING_AUTH}}|$auth|g" "$HERE/nginx/site.conf.template" > "$1"
+}
+
+# ——— The two environments' site files. write_prod_site / write_staging_site <out-file>
+write_prod_site() {
+  render_site "$1" "$PROD_SITE" "cms.$DOMAIN" 3000 1337 no
+  sed -e "s|{{DOMAIN}}|$DOMAIN|g" "$HERE/nginx/www-redirect.conf.template" >> "$1"
+}
+write_staging_site() {
+  render_site "$1" "$STG_SITE" "cms-staging.$DOMAIN" 3001 1338 yes
+}
+
+# ——— Writes a site file unless certbot has already added HTTPS to it (re-rendering would drop those blocks).
+# install_site <out-file> <write_prod_site|write_staging_site>
+install_site() {
+  if [ "$FORCE_NGINX" != 1 ] && [ -f "$1" ] && grep -q 'ssl_certificate' "$1"; then
+    warn "$1 has certbot's HTTPS blocks — kept unchanged (template changes not applied; FORCE_NGINX=1 re-renders it, then run certbot again)"
+    return
+  fi
+  "$2" "$1"
 }
 
 # ——— Writes cms.env + web.env.local for one environment, only if they don't exist yet (secrets are never replaced).
@@ -102,15 +126,15 @@ EOF
   ok "$dir: cms.env + web.env.local created (secrets generated)"
 }
 
-PROD_SITE="$DOMAIN www.$DOMAIN"
+PROD_SITE="$DOMAIN"   # www.$DOMAIN gets its own server block that redirects here (nginx/www-redirect.conf.template)
 STG_SITE="staging.$DOMAIN"
 STG_SMTP=no
 [ -n "$STAGING_LEAD_TO" ] && STG_SMTP=yes
 
 if [ -n "$RENDER_ONLY" ]; then
   mkdir -p "$RENDER_ONLY"
-  render_site "$RENDER_ONLY/bp-audit.conf" "$PROD_SITE" "cms.$DOMAIN" 3000 1337 no
-  render_site "$RENDER_ONLY/bp-audit-staging.conf" "$STG_SITE" "cms-staging.$DOMAIN" 3001 1338 yes
+  install_site "$RENDER_ONLY/bp-audit.conf" write_prod_site
+  install_site "$RENDER_ONLY/bp-audit-staging.conf" write_staging_site
   make_env "$RENDER_ONLY/prod" 1337 3000 "https://$DOMAIN" "https://cms.$DOMAIN" "" "$LEAD_TO" yes
   make_env "$RENDER_ONLY/staging" 1338 3001 "https://$STG_SITE" "https://cms-staging.$DOMAIN" true "$STAGING_LEAD_TO" "$STG_SMTP"
   exit 0
@@ -127,7 +151,7 @@ apt-get upgrade -yq
 if ! command -v node >/dev/null || ! node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit((a===22&&b>=19)||a===24?0:1)'; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 fi
-apt-get install -yq nodejs nginx rsync curl sqlite3 certbot python3-certbot-nginx apache2-utils fail2ban unattended-upgrades ufw fonts-dejavu-core
+apt-get install -yq nodejs nginx rsync curl sqlite3 rclone certbot python3-certbot-nginx apache2-utils fail2ban unattended-upgrades ufw fonts-dejavu-core
 command -v pm2 >/dev/null || npm i -g pm2
 ok "node $(node -v), nginx $(nginx -v 2>&1 | cut -d/ -f2), pm2 $(pm2 -v)"
 
@@ -151,7 +175,8 @@ if [ -s /root/.ssh/authorized_keys ]; then
   while read -r line; do grep -qxF "$line" /home/deploy/.ssh/authorized_keys || echo "$line" >> /home/deploy/.ssh/authorized_keys; done < /root/.ssh/authorized_keys
 fi
 chown deploy:deploy /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/.ssh/authorized_keys
-install -d -m 750 -o deploy -g deploy /srv/audit /srv/audit/shared /srv/backups
+install -d -m 750 -o deploy -g deploy /srv/audit /srv/audit/shared
+install -d -m 700 -o deploy -g deploy /srv/backups   # holds copies of the secrets (env-*.tgz)
 [ "$SKIP_STAGING" = 1 ] || install -d -m 750 -o deploy -g deploy /srv/audit-staging /srv/audit-staging/shared
 env PATH="$PATH:/usr/bin" pm2 startup systemd -u deploy --hp /home/deploy >/dev/null
 ok "deploy user ready, PM2 starts with the server"
@@ -167,11 +192,11 @@ fi
 # ——— 5. nginx
 log "nginx"
 install -m 644 "$HERE/nginx/bp-audit-http.conf" /etc/nginx/conf.d/bp-audit-http.conf
-render_site /etc/nginx/sites-available/bp-audit "$PROD_SITE" "cms.$DOMAIN" 3000 1337 no
+install_site /etc/nginx/sites-available/bp-audit write_prod_site
 ln -sfn /etc/nginx/sites-available/bp-audit /etc/nginx/sites-enabled/bp-audit
 GENERATED_PW=""
 if [ "$SKIP_STAGING" != 1 ]; then
-  render_site /etc/nginx/sites-available/bp-audit-staging "$STG_SITE" "cms-staging.$DOMAIN" 3001 1338 yes
+  install_site /etc/nginx/sites-available/bp-audit-staging write_staging_site
   ln -sfn /etc/nginx/sites-available/bp-audit-staging /etc/nginx/sites-enabled/bp-audit-staging
   if [ ! -f /etc/nginx/.htpasswd-bp-audit ] || [ -n "$STAGING_PASSWORD" ]; then
     if [ -z "$STAGING_PASSWORD" ]; then STAGING_PASSWORD="$(openssl rand -base64 12 | tr -d '/+=')"; GENERATED_PW="$STAGING_PASSWORD"; fi
@@ -198,12 +223,38 @@ ok "ufw: SSH + HTTP/HTTPS only · fail2ban: sshd + nginx limits · unattended se
 log "Nightly backups"
 install -m 755 "$HERE/backup.sh" /usr/local/bin/bp-audit-backup
 cat > /etc/cron.d/bp-audit-backup <<'EOF'
-# Nightly backup of the CMS database and uploads (scripts/server/backup.sh), kept 14 days in /srv/backups.
+# Nightly backup of the production CMS database, uploads and env files (scripts/server/backup.sh), kept 14 days in
+# /srv/backups; off-server copy with rclone when /etc/bp-audit-backup.env sets BACKUP_RCLONE_REMOTE.
 15 3 * * * deploy /usr/local/bin/bp-audit-backup >> /srv/backups/backup.log 2>&1
 EOF
-ok "03:15 every night → /srv/backups (14 days)"
+BACKUP_ENV=/etc/bp-audit-backup.env
+if [ ! -f "$BACKUP_ENV" ]; then
+  cat > "$BACKUP_ENV" <<'EOF'
+# Settings for the nightly backup (/usr/local/bin/bp-audit-backup = scripts/server/backup.sh), read by it at each run.
+# Off-server copy (optional): create an rclone remote as deploy — `sudo -u deploy -H rclone config` — preferably a
+# `crypt` remote on top of Google Drive / Backblaze B2 / S3 (the env archive holds the site's secrets), keep a copy of
+# ~deploy/.config/rclone/rclone.conf in your password manager, then uncomment and adjust:
+# BACKUP_RCLONE_REMOTE=gdrive-crypt:bp-audit
+# BACKUP_REMOTE_KEEP_DAYS=30
+EOF
+fi
+chown root:deploy "$BACKUP_ENV" && chmod 640 "$BACKUP_ENV"
+if grep -q '^BACKUP_RCLONE_REMOTE=.' "$BACKUP_ENV"; then
+  ok "03:15 every night → /srv/backups (14 days) + off-server copy ($BACKUP_ENV)"
+else
+  ok "03:15 every night → /srv/backups (14 days); off-server copy off — see $BACKUP_ENV"
+fi
 
-# ——— 8. SSH: keys only (only when a key is installed, so you can't lock yourself out)
+# ——— 8. PM2 log rotation (pm2-logrotate module of the deploy user: 10 MB per file, 14 compressed files, daily)
+log "PM2 log rotation"
+[ -d /home/deploy/.pm2/modules/pm2-logrotate ] || sudo -u deploy -H pm2 install pm2-logrotate >/dev/null
+sudo -u deploy -H pm2 set pm2-logrotate:max_size 10M >/dev/null
+sudo -u deploy -H pm2 set pm2-logrotate:retain 14 >/dev/null
+sudo -u deploy -H pm2 set pm2-logrotate:compress true >/dev/null
+sudo -u deploy -H pm2 set pm2-logrotate:rotateInterval '0 0 * * *' >/dev/null
+ok "pm2-logrotate: 10M per file, 14 kept, gzip, daily at midnight"
+
+# ——— 9. SSH: keys only (only when a key is installed, so you can't lock yourself out)
 log "SSH"
 if [ -s /root/.ssh/authorized_keys ]; then
   cat > /etc/ssh/sshd_config.d/99-bp-audit.conf <<'EOF'
@@ -220,7 +271,7 @@ else
   warn "No key in /root/.ssh/authorized_keys — password login left ON. Add your key and run this script again."
 fi
 
-# ——— 9. Key for GitHub Actions
+# ——— 10. Key for GitHub Actions
 log "Deploy key for GitHub Actions"
 KEY=/home/deploy/.ssh/github_actions
 if [ ! -f "$KEY" ]; then
@@ -251,7 +302,9 @@ cat <<EOF
  4. GitHub: secrets from $OUT, variables per environment (APP_DIR, APP_NAME, CMS_PORT, WEB_PORT, SITE_URL)
  5. Actions → CI / Deploy → Run workflow (staging, then main); create the admins right after
  6. Launch day: A records $DOMAIN + www → $IP, then
-    certbot --nginx -d $DOMAIN -d www.$DOMAIN
+    certbot --nginx -d $DOMAIN -d www.$DOMAIN      (www needs its own name on the cert: it redirects over HTTPS)
+ 7. After each certbot run: systemctl list-timers | grep certbot && certbot renew --dry-run
+ 8. Off-server backups (optional): rclone remote + BACKUP_RCLONE_REMOTE in $BACKUP_ENV
 EOF
 if [ -n "$GENERATED_PW" ]; then
   echo " Staging website login: $STAGING_USER / $GENERATED_PW   (shown once — save it in your password manager)"

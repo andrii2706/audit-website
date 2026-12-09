@@ -1,0 +1,11 @@
+
+# ——— www → main domain (production only; appended by scripts/server/setup.sh from nginx/www-redirect.conf.template)
+# The redirect sits in `location /`, not at server level: certbot's http-01 check adds an exact-match
+# `location = /.well-known/acme-challenge/<token>`, which wins over `/` — a server-level `return` would run first and
+# break issuing/renewing the www certificate. certbot --nginx later adds the HTTPS copy of this block (same redirect).
+server {
+  listen 80;
+  server_name www.{{DOMAIN}};
+
+  location / { return 301 https://{{DOMAIN}}$request_uri; }
+}
