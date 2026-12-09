@@ -3,6 +3,7 @@ import type { ContentUpdate } from './content-updates/shared';
 import { aboutNoTransferPricing, auditFocus, briefComplete, briefVerbatim, capitalMarketsTitle, diiaCitySecond, hrRecordsAudit, industriesWithWhom, noBiographies, removeArticles2018, statsCooperation, statsWording } from './content-updates/texts';
 import { heroMining, heroVideo } from './content-updates/hero-video';
 import { heroImage } from './content-updates/hero-image';
+import { assuranceSid } from './content-updates/sid-0912';
 import { insuranceShort, qualityOrder2026, registryHeading } from './content-updates/registry-0912';
 import { diiaCityTitle, financialSectorLine, ngoNoMonitoring, removePresaleAudit, reorganisationPostCut } from './content-updates/client-0912-evening';
 import { businessPlanText, capitalMarketsService, diiaCityAdvantages } from './content-updates/old-site-0912-evening';
@@ -83,6 +84,8 @@ export const CONTENT_UPDATES: ContentUpdate[] = [
   { id: '2026-12-09-registry-heading', run: registryHeading },
   { id: '2026-12-09-insurance-short', run: insuranceShort },
   { id: '2026-12-09-quality-order-2026', run: qualityOrder2026 },
+  // Client 09.12.2026: «Надання впевненості» — the СІД check (investors' Special Investment Agreement).
+  { id: '2026-12-09-assurance-sid', run: assuranceSid },
 ];
 
 /** Runs every update this database hasn't had yet (after the seed, so a fresh database is marked as up to date too). */

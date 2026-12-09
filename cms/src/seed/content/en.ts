@@ -65,7 +65,9 @@ const en: SiteContent = {
         'Audit services for Defence City residents: verifying the reliability of reports of defence-industry companies',
         'Confirmation for regulators (AMCU, NSSMC and NBU): official auditor’s reports confirming the property/financial position of individuals and legal entities and the legitimate origin of funds',
       ],
-      body: [],
+      // Client, 09.12.2026 (СІД). The Ukrainian page has it as an item of the old site's «Інші надання впевненості»
+      // list, which the English old site never had, so here it is the description's only paragraph.
+      body: [p('Our assurance engagements include checking that investors meet the requirements of a Special Investment Agreement (SIA).')],
     },
     'pidhotovka-do-e-audytu': {
       title: 'Preparing for e-audit (SAF-T UA)',
