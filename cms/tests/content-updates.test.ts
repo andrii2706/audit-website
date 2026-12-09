@@ -8,8 +8,8 @@ import * as structure from '../src/seed/structure';
 import ukContent from '../src/seed/content/uk';
 import { teamOrder } from '../src/seed/content-updates/team-order';
 import { REMOVED_CLIENTS, removeClients } from '../src/seed/content-updates/client-logos';
-import { capitalMarketsTitle, hrRecordsAudit, industriesWithWhom, statsCompletedTasks, statsCooperation } from '../src/seed/content-updates/texts';
-import { TEAM_PHOTOS, TEAM_PHOTOS_DIR, teamPhotos } from '../src/seed/content-updates/photos';
+import { aboutNoTransferPricing, capitalMarketsTitle, REMOVED_ARTICLES, removeArticles2018, diiaCitySecond, hrRecordsAudit, industriesWithWhom, statsCooperation, statsWording } from '../src/seed/content-updates/texts';
+import { CLIENT_SERVICE_PHOTOS, clientServicePhotos, jpegSize, newTeamMembers, TEAM_PHOTOS, TEAM_PHOTOS_DIR, teamPhotos } from '../src/seed/content-updates/photos';
 
 /** A strapi stand-in with just the core store the updates runner uses. */
 function fakeStrapi(initial: string[] | null = null) {
@@ -181,7 +181,7 @@ describe('2026-11-27-brief-verbatim', () => {
     expect(ukHome.estimateText).toBe('Ми завжди на зв’язку з вами. Надішліть ваше звернення і ми надамо зворотній звязок.');
     // The seed carries the client's correction of 09.12.2026 («продовжують співпрацю»).
     expect(ukHome.statsText).toMatch(/95% яких продовжують співпрацю\./);
-    expect(ukHome.stats.map((s: any) => s.value)).toEqual(['+1000', '+15', '+12', '95%']);
+    expect(ukHome.stats.map((s: any) => s.value)).toEqual(['1000+', '15+', 'у 12+', '95%']);
     expect(ukHome.industries).toHaveLength(9);
     expect(ukHome.reasons.map((r: any) => r.title)).not.toContain('Підтверджена якість');
     const ukGlobal = pick(updates, 'global', 'uk')!.data;
@@ -533,18 +533,48 @@ describe('client edits of 09.12.2026', () => {
     });
     expect(await statsCooperation(f.strapi as any)).toEqual(['uk: stats, statsText']);
     const { data } = f.updates[0];
-    expect(data.stats).toEqual([{ value: '+15', label: 'років' }, { value: '95%', label: 'задоволених клієнтів продовжують співпрацю' }]);
+    expect(data.stats).toEqual([{ value: '+15', label: 'років' }, { value: '95%', label: 'клієнтів повертаються та продовжують співпрацю' }]);
     expect(data.statsText).toBe('Перший абзац.\n\nЩоденно якість наших послуг підтверджують задоволені клієнти, 95% яких продовжують співпрацю.\n\nТретій.');
   });
 
-  it('ships every team portrait and puts it on a member without a photo in both languages', async () => {
+  it('ships every team portrait and puts it on members without a photo, in the languages each member has', async () => {
     for (const file of Object.values(TEAM_PHOTOS)) expect(fs.existsSync(path.join(process.cwd(), 'seed-assets', TEAM_PHOTOS_DIR, file))).toBe(true);
-    const f = fakeDocs({ uk: { documentId: 'm', photo: null } });
-    expect(await teamPhotos(f.strapi as any)).toEqual(['photo: Цуприк Наталія Андріївна']);
-    expect(f.uploads).toHaveLength(1);
-    expect(f.updates).toEqual([{ locale: 'uk', data: { photo: 9 } }, { locale: 'en', data: { photo: 9 } }]);
-    const own = fakeDocs({ uk: { documentId: 'm', photo: { id: 4 } } });
-    expect(await teamPhotos(own.strapi as any)).toEqual(['kept own photo: Цуприк Наталія Андріївна']);
+    // Tsupryk has her own photo, Koval has both languages, Prodan only Ukrainian; the rest are not in this database.
+    const members: Record<string, { documentId: string; photo: unknown; locales: string[] }> = {
+      'Цуприк Наталія Андріївна': { documentId: 't', photo: { id: 4 }, locales: ['uk', 'en'] },
+      'Коваль Андрій Іванович': { documentId: 'k', photo: null, locales: ['uk', 'en'] },
+      'Анастасія Продан': { documentId: 'p', photo: null, locales: ['uk'] },
+    };
+    const updates: any[] = [];
+    const uploads: any[] = [];
+    const strapi = {
+      dirs: { app: { root: process.cwd() } },
+      contentType: () => ({ options: { draftAndPublish: false } }),
+      documents: () => ({
+        findFirst: async ({ filters }: any) => members[filters.name] ?? null,
+        findOne: async ({ documentId, locale }: any) =>
+          Object.values(members).find((m) => m.documentId === documentId && m.locales.includes(locale)) ?? null,
+        update: async ({ documentId, locale, data }: any) => { updates.push([documentId, locale, data.photo]); },
+      }),
+      plugin: () => ({ service: () => ({ upload: async (a: any) => { uploads.push(a); return [{ id: uploads.length }]; } }) }),
+    };
+    const notes = await teamPhotos(strapi as any);
+    expect(notes).toContain('kept own photo: Цуприк Наталія Андріївна');
+    expect(notes.filter((n) => n.startsWith('photo:'))).toEqual(['photo: Коваль Андрій Іванович', 'photo: Анастасія Продан']);
+    expect(uploads.map((u) => u.files.originalFilename)).toEqual(['koval.jpg', 'prodan.jpg']);
+    expect(updates).toEqual([['k', 'uk', 1], ['k', 'en', 1], ['p', 'uk', 2]]);
+  });
+
+  it('creates the members added locally where a database lacks them, in Ukrainian, without an order', async () => {
+    const created: any[] = [];
+    const strapi = {
+      documents: () => ({
+        findFirst: async ({ filters }: any) => (filters.name === 'Маркіян Бурак' ? { documentId: 'b' } : null),
+        create: async (a: any) => { created.push(a); return { documentId: 'new' }; },
+      }),
+    };
+    expect(await newTeamMembers(strapi as any)).toEqual(['members added: Анастасія Продан']);
+    expect(created).toEqual([{ locale: 'uk', data: { name: 'Анастасія Продан', role: 'сертифікований аудитор' } }]);
   });
 
   it('replaces the transfer-pricing item of the tax-consulting list, keeps the other items and an editor\'s list', async () => {
@@ -558,15 +588,27 @@ describe('client edits of 09.12.2026', () => {
     expect(f.updates).toEqual([{ locale: 'uk', data: { description: list('Виправлення помилок в податковій звітності;', 'Аудит кадрового обліку;') } }]);
   });
 
-  it('relabels the +1000 stat as «виконаних завдань», keeps an editor\'s label', async () => {
+  it('rewrites the shipped home stats (any earlier wording) to the final one, keeps an editor\'s stat', async () => {
     const f = fakeDocs({
-      uk: { documentId: 'h', stats: [{ id: 1, value: '+1000', label: 'задоволених клієнтів з аудиту та надання впевненості' }, { id: 2, value: '+15', label: 'років' }] },
+      uk: {
+        documentId: 'h',
+        stats: [
+          { id: 1, value: '+1000', label: 'виконаних завдань' },
+          { id: 2, value: '+15', label: 'років на ринку аудиторських послуг' },
+          { id: 3, value: '20', label: 'Свій показник' },
+          { id: 4, value: '95%', label: 'задоволених клієнтів повертається' },
+        ],
+      },
       en: { documentId: 'h', stats: [{ value: '+1000', label: 'An editor wrote this' }] },
     });
-    expect(await statsCompletedTasks(f.strapi as any)).toEqual(['uk: stat label']);
-    expect(f.updates).toEqual([{ locale: 'uk', data: { stats: [{ value: '+1000', label: 'виконаних завдань' }, { value: '+15', label: 'років' }] } }]);
+    expect(await statsWording(f.strapi as any)).toEqual(['uk: 3 stats']);
+    expect(f.updates).toEqual([{ locale: 'uk', data: { stats: [
+      { value: '1000+', label: 'успішних проєктів з аудиту та надання впевненості' },
+      { value: '15+', label: 'років досвіду на ринку аудиторських послуг' },
+      { value: '20', label: 'Свій показник' },
+      { value: '95%', label: 'клієнтів повертаються та продовжують співпрацю' },
+    ] } }]);
   });
-
   it('deletes the removed clients in every language and keeps them out of the seed', async () => {
     const deleted: any[] = [];
     const strapi = {
@@ -578,5 +620,66 @@ describe('client edits of 09.12.2026', () => {
     expect(await removeClients(strapi as any)).toEqual(['clients removed: Дністер, Rik Auto']);
     expect(deleted).toEqual([{ documentId: 'd-Дністер', locale: '*' }, { documentId: 'd-Rik Auto', locale: '*' }]);
     for (const name of REMOVED_CLIENTS) expect(legacy.clients.map((c) => c.name)).not.toContain(name);
+  });
+
+  it('puts the Дія Сіті check second among the audit services and on the home tiles', async () => {
+    const writes: any[] = [];
+    const strapi = { db: { query: () => ({ updateMany: async (a: any) => { writes.push(a); } }) } };
+    await diiaCitySecond(strapi as any);
+    const bySlug = Object.fromEntries(writes.map((w) => [w.where.slug, w.data]));
+    expect(bySlug['obovyazkovyy-audyt']).toMatchObject({ order: 1, homeOrder: 1 });
+    expect(bySlug['perevirka-zvitu-diia-city']).toMatchObject({ order: 2, homeOrder: 2, homeFeatured: true });
+    expect(bySlug['initsiatyvnyy-audyt']).toMatchObject({ order: 3, homeOrder: 3 });
+  });
+
+  it('drops the transfer-pricing items from the About list, keeps the rest', async () => {
+    const list = (...texts: string[]) => [{ type: 'list', format: 'unordered', children: texts.map((text) => ({ type: 'list-item', children: [{ type: 'text', text }] })) }];
+    const f = fakeDocs({
+      uk: { documentId: 'a', intro: list('трансформація звітності за МСФЗ', 'підготовка документації з трансферного ціноутворення', 'підготовка обґрунтувань, вибір методу, консультування по контрольованих операціях') },
+      en: { documentId: 'a', intro: list('review of interim financial statements') },
+    });
+    expect(await aboutNoTransferPricing(f.strapi as any)).toEqual(['uk: 2 items removed']);
+    expect(f.updates).toEqual([{ locale: 'uk', data: { intro: list('трансформація звітності за МСФЗ') } }]);
+  });
+
+  it('reads JPEG dimensions and swaps only covers that still hold the earlier shipped photo', async () => {
+    const dir = path.join(process.cwd(), 'seed-assets', 'services');
+    expect(jpegSize(fs.readFileSync(path.join(dir, 'obovyazkovyy-audyt.jpg')))).toEqual({ width: 1024, height: 1024 });
+    expect(jpegSize(fs.readFileSync(path.join(dir, 'podatkovyi-konsaltynh.jpg')))).toEqual({ width: 720, height: 1280 });
+    const covers: Record<string, unknown> = {
+      'obovyazkovyy-audyt': { name: 'obovyazkovyy-audyt.jpg', width: 1600, height: 1067 }, // the Pexels photo → swapped
+      'podatkovyi-konsaltynh': { name: 'podatkovyi-konsaltynh.jpg', width: 720, height: 1280 }, // already the new one
+      'kompleksnyi-analiz-diialnosti': { name: 'own.png', width: 10, height: 10 }, // an editor's → kept
+    };
+    const updates: any[] = [];
+    const strapi = {
+      dirs: { app: { root: process.cwd() } },
+      contentType: () => ({ options: { draftAndPublish: false } }),
+      documents: () => ({
+        findFirst: async ({ filters }: any) => ({ documentId: filters.slug, title: filters.slug, cover: covers[filters.slug] }),
+        findOne: async ({ documentId }: any) => ({ documentId }),
+        update: async (a: any) => { updates.push([a.documentId, a.locale, a.data.cover]); },
+      }),
+      plugin: () => ({ service: () => ({ upload: async () => [{ id: 7 }] }) }),
+    };
+    expect(CLIENT_SERVICE_PHOTOS).toHaveLength(3);
+    expect(await clientServicePhotos(strapi as any)).toEqual(['client photos set: obovyazkovyy-audyt']);
+    expect(updates).toEqual([['obovyazkovyy-audyt', 'uk', 7], ['obovyazkovyy-audyt', 'en', 7]]);
+  });
+
+  it('deletes the 2018 posts in every language and keeps them out of the seed', async () => {
+    const deleted: any[] = [];
+    const strapi = {
+      documents: () => ({
+        findFirst: async ({ filters }: any) => (filters.slug === 'bezoplatni-pakety-ryzyk-pdv' ? null : { documentId: filters.slug }),
+        delete: async (a: any) => { deleted.push(a); },
+      }),
+    };
+    expect(await removeArticles2018(strapi as any)).toEqual(['posts removed: 2']);
+    expect(deleted).toEqual([
+      { documentId: 'torhova-marka-nerezydenta-podatkovi-ryzyky', locale: '*' },
+      { documentId: 'optova-torhivlia-pyvom-filiieiu', locale: '*' },
+    ]);
+    for (const slug of REMOVED_ARTICLES) expect(legacy.legacyArticles.map((a) => a.slug)).not.toContain(slug);
   });
 });

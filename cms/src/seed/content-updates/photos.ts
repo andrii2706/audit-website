@@ -127,9 +127,38 @@ export async function industryPhotos(strapi: Strapi): Promise<string[]> {
  * Team portraits shipped in cms/seed-assets/team, by the member's Ukrainian name (client 09.12.2026: «не бачу фото
  * нашої команди» — photos uploaded only into one local database never reached the others). Add a line per photo.
  */
+/**
+ * Portraits by the member's uk name: Tsupryk's sent by the client, the others as uploaded into the local Strapi
+ * (09.12.2026, «на енві досі одна фотка» — a photo uploaded into one database never reaches another).
+ */
 export const TEAM_PHOTOS: Record<string, string> = {
   'Цуприк Наталія Андріївна': 'tsupryk.jpg',
+  'Коваль Андрій Іванович': 'koval.jpg',
+  'Мирончук Надія Романівна': 'myronchuk.jpg',
+  'Стельмах Володимир Романович': 'stelmakh.jpg',
+  'Устінова Олена Євгенівна': 'ustinova.jpg',
+  'Шевчук Любов Михайлівна': 'shevchuk.jpg',
+  'Шиганов Володимир Олексійович': 'shyhanov.jpg',
+  'Анастасія Продан': 'prodan.jpg',
+  'Маркіян Бурак': 'burak.jpg',
 };
+
+/** Members added in the local Strapi on 09.12.2026 (Ukrainian only, as entered there), created where missing. */
+export const NEW_TEAM_MEMBERS = [
+  { name: 'Анастасія Продан', role: 'сертифікований аудитор' },
+  { name: 'Маркіян Бурак', role: 'Сертифікований оцінювач рухомого і нерухомого майна, молодший аудитор' },
+];
+
+/** Creates the new members a database lacks, in Ukrainian, without an order (so they come last, as added). */
+export async function newTeamMembers(strapi: Strapi): Promise<string[]> {
+  const added: string[] = [];
+  for (const m of NEW_TEAM_MEMBERS) {
+    if (await strapi.documents(TEAM).findFirst({ locale: 'uk', filters: { name: m.name } } as any)) continue;
+    await strapi.documents(TEAM).create({ locale: 'uk', data: { ...m } } as any);
+    added.push(m.name);
+  }
+  return [added.length ? `members added: ${added.join(', ')}` : 'members already there'];
+}
 export const TEAM_PHOTOS_DIR = 'team';
 
 /** Puts the shipped portraits onto members without a photo, in both languages (one upload per file). */
@@ -140,8 +169,50 @@ export async function teamPhotos(strapi: Strapi): Promise<string[]> {
     if (!uk) { notes.push(`not found: ${name}`); continue; }
     if (uk.photo) { notes.push(`kept own photo: ${name}`); continue; }
     const upload = await uploadSeedAsset(strapi, `${TEAM_PHOTOS_DIR}/${file}`, 'image/jpeg', name);
-    for (const locale of LOCALES) await save(strapi, TEAM, uk.documentId, locale, { photo: upload.id });
+    for (const locale of LOCALES) {
+      // Only the languages the member has: an update in a missing one would create it without the required texts.
+      const loc = await strapi.documents(TEAM).findOne({ documentId: uk.documentId, locale } as any);
+      if (loc) await save(strapi, TEAM, uk.documentId, locale, { photo: upload.id });
+    }
     notes.push(`photo: ${name}`);
   }
   return notes;
+}
+
+/**
+ * Client 09.12.2026: pictures they chose (Pinterest) for three services, shipped under the services' own file names.
+ * A cover still holding the earlier shipped photo (same file name, other dimensions) or none gets the new one; a cover
+ * an editor chose (another name) stays. Dimensions, not sizes, tell the files apart: Strapi may re-compress uploads.
+ */
+/** Width and height of a JPEG, from its start-of-frame marker (no image library needed). */
+export function jpegSize(jpeg: Buffer): { width: number; height: number } {
+  let at = 2; // after the SOI marker
+  while (at + 9 < jpeg.length) {
+    const marker = jpeg[at + 1];
+    const isStartOfFrame = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
+    if (isStartOfFrame) return { height: jpeg.readUInt16BE(at + 5), width: jpeg.readUInt16BE(at + 7) };
+    at += 2 + jpeg.readUInt16BE(at + 2);
+  }
+  throw new Error('not a JPEG with a frame header');
+}
+
+export const CLIENT_SERVICE_PHOTOS = ['obovyazkovyy-audyt', 'podatkovyi-konsaltynh', 'kompleksnyi-analiz-diialnosti'];
+
+export async function clientServicePhotos(strapi: Strapi): Promise<string[]> {
+  const set: string[] = [];
+  for (const slug of CLIENT_SERVICE_PHOTOS) {
+    const f = `${slug}.jpg`;
+    const doc = await strapi.documents(SVC).findFirst({ locale: 'uk', filters: { slug }, populate: { cover: true } } as any);
+    if (!doc) continue;
+    const { width, height } = jpegSize(fs.readFileSync(path.join(strapi.dirs.app.root, 'seed-assets', SERVICE_PHOTOS_DIR, f)));
+    const cover = doc.cover as { name?: string; width?: number; height?: number } | null;
+    if (cover && (cover.name !== f || (cover.width === width && cover.height === height))) continue;
+    const file = await uploadSeedAsset(strapi, `${SERVICE_PHOTOS_DIR}/${f}`, 'image/jpeg', doc.title);
+    for (const locale of LOCALES) {
+      const loc = await strapi.documents(SVC).findOne({ documentId: doc.documentId, locale } as any);
+      if (loc) await save(strapi, SVC, doc.documentId, locale, { cover: file.id });
+    }
+    set.push(slug);
+  }
+  return [set.length ? `client photos set: ${set.join(', ')}` : 'covers already set'];
 }

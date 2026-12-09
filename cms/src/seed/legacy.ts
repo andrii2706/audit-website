@@ -21,12 +21,11 @@ export const newServices: { slug: string; cat: CategoryKey }[] = [
   { slug: 'yurydychnyi-suprovid-biznesu', cat: 'legal' },
 ];
 
-/** «Публікації» of the old site (all dated 02.10.2018). Their publishedAt is set to that date. */
-export const legacyArticles = [
-  { slug: 'torhova-marka-nerezydenta-podatkovi-ryzyky', readingMinutes: 4, date: '2018-10-02T09:00:00.000Z' },
-  { slug: 'bezoplatni-pakety-ryzyk-pdv', readingMinutes: 4, date: '2018-10-02T09:00:00.000Z' },
-  { slug: 'optova-torhivlia-pyvom-filiieiu', readingMinutes: 6, date: '2018-10-02T09:00:00.000Z' },
-];
+/**
+ * Dated blog posts (publishedAt kept at `date`, so they don't show up as the newest). The three «Публікації» of the old
+ * site (2018) were removed at the client's request on 09.12.2026 (`REMOVED_ARTICLES`).
+ */
+export const legacyArticles: { slug: string; readingMinutes: number; date: string }[] = [];
 
 /**
  * Client logos («Нам довіряють»). Names = the logos' alt texts on the old site; check them before launch.

@@ -27,6 +27,10 @@ Files the CMS puts into its media library by itself (see `src/seed/updates.ts`).
   biznes-konsaltynh 36765718, legal-due-diligence 8112131, korporatyvne-pravo 7875891, sudove-predstavnytstvo 5668481,
   dohovirne-pravo-zed 14020705, suprovid-hrantiv-mtd 17178100, litsenzuvannia-akredytatsiia 9858904,
   finansovyi-monitorynh 8353773, ekspertni-konsultatsii 8112148, yurydychnyi-suprovid-biznesu 8731037. To change a photo: Strapi → Послуга → «Обкладинка».
+  Replaced on 09.12.2026 by pictures the client chose on Pinterest (originals, not resized; update
+  `2026-12-09-service-photos-pinterest`): obovyazkovyy-audyt (magnifier «Audit», i.pinimg.com a0/76/97/a076970a…),
+  podatkovyi-konsaltynh («TAX», df/66/55/df665583…), kompleksnyi-analiz-diialnosti (analytics dashboards,
+  fb/00/d4/fb00d4b8…). Pinterest gives no licence: the client is responsible for the right to use them.
 
 - `industries/*.jpg` — photos for the home «Галузі» slider (update `2026-12-07-industry-photos`, map `INDUSTRY_PHOTOS`
   in `src/seed/updates.ts`): ONUR Group pictures, with their permission (agro, production, road works, a

@@ -175,7 +175,8 @@ export default async function HomePage({ params }: Props) {
           </div>
           {clients.length > 0 && (
             <div className="clients">
-              <p className="wrap c-center muted">{stat0 ? t(dict.common.trustedBy, { n: stat0.value }) : dict.common.trustedByShort}</p>
+              {/* Not «Нам довіряють 1000+ компаній»: since 09.12.2026 the first stat counts projects, not clients. */}
+              <p className="wrap c-center muted">{dict.common.trustedByShort}</p>
               <LogoMarquee label={c.clients}>
                 {clients.map((cl) => {
                   const logo = mediaUrl(cl.logo ?? null);

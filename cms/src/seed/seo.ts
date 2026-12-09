@@ -19,9 +19,6 @@ const uk: Titles = {
   'uzghodzheni-protsedury': 'Узгоджені аудиторські процедури',
   'ohliad-promizhnoi-zvitnosti': 'Огляд проміжної фінансової звітності',
   'audyt-neprybutkovykh-orhanizatsii': 'Аудит неприбуткових організацій і грантових проєктів',
-  'torhova-marka-nerezydenta-podatkovi-ryzyky': 'Торгова марка нерезидента без оплати: податкові ризики',
-  'bezoplatni-pakety-ryzyk-pdv': 'Безоплатні пакети покупцям: ризик донарахування ПДВ',
-  'optova-torhivlia-pyvom-filiieiu': 'Чи може філія вести оптову торгівлю пивом',
 };
 
 const en: Titles = {
@@ -39,9 +36,6 @@ const en: Titles = {
   'audyt-neprybutkovykh-orhanizatsii': 'Audit of non-profits and grant project reports',
   'do-uvahy-rezydentiv-diia-city': 'Diia City compliance report and its audit',
   'reorhanizatsiia-biznesu': 'Reorganising a business: what to know in advance',
-  'torhova-marka-nerezydenta-podatkovi-ryzyky': 'Free use of a non-resident’s trademark: tax risks',
-  'bezoplatni-pakety-ryzyk-pdv': 'Free shopping bags for customers: VAT risk',
-  'optova-torhivlia-pyvom-filiieiu': 'Can a branch do wholesale trade in beer?',
 };
 
 const TITLES: Record<string, Titles> = { uk, en };

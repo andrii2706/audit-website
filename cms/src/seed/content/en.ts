@@ -311,11 +311,12 @@ const en: SiteContent = {
       { title: 'Professional planning', text: 'Real savings of your money and time thanks to careful planning and efficient work.' },
       { title: 'Results in plain language', text: 'We keep to deadlines, answer difficult questions and give clear recommendations.' },
     ],
+    // Client 09.12.2026 (evening), word for word.
     stats: [
-      { value: '+1000', label: 'completed engagements' },
-      { value: '+15', label: 'years in the audit market' },
-      { value: '+12', label: 'industries we are experts in' },
-      { value: '95%', label: 'of satisfied clients continue working with us' },
+      { value: '1000+', label: 'successful audit and assurance projects' },
+      { value: '15+', label: 'years of experience in the audit market' },
+      { value: 'in 12+', label: 'key sectors of the economy' },
+      { value: '95%', label: 'of clients come back and continue working with us' },
     ],
     statsText: 'The quality of our audit services was confirmed by Order 36-к following an external review by the Quality Inspection of the Audit Public Oversight Body\n\nEvery day the quality of our services is confirmed by satisfied clients, 95% of whom continue working with us.\n\nOur commitment to clients, to the profession, to ethical principles and to a transparent and sustainable way of doing business has become our goal: providing high-quality audit services.',
     whyTitle: 'Why choose us?',

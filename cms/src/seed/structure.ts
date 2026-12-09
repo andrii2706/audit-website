@@ -29,12 +29,13 @@ export type CategoryKey = (typeof categories)[number]['key'];
 /** Services in display order. homeOrder 1 = the big tile, 2–5 small tiles, 6–7 wide tiles — audit only (client, 27.11.2026). */
 export const services: { slug: string; cat: CategoryKey; homeOrder?: number; steps?: boolean }[] = [
   { slug: 'obovyazkovyy-audyt', cat: 'audit', homeOrder: 1, steps: true },
-  { slug: 'initsiatyvnyy-audyt', cat: 'audit', homeOrder: 2, steps: true },
+  // Client 09.12.2026: «послуги для резидентів Дія Сіті перенести другими після аудиту».
+  { slug: 'perevirka-zvitu-diia-city', cat: 'audit', homeOrder: 2, steps: true },
+  { slug: 'initsiatyvnyy-audyt', cat: 'audit', homeOrder: 3, steps: true },
   { slug: 'ohliad-promizhnoi-zvitnosti', cat: 'audit', steps: true },
   { slug: 'nadannia-vpevnenosti', cat: 'audit', homeOrder: 5, steps: true },
   { slug: 'audyt-neprybutkovykh-orhanizatsii', cat: 'audit', steps: true },
   { slug: 'due-diligence', cat: 'audit', homeOrder: 4, steps: true },
-  { slug: 'perevirka-zvitu-diia-city', cat: 'audit', homeOrder: 3, steps: true },
   { slug: 'perevirka-zvitu-defence-city', cat: 'audit', steps: true },
   { slug: 'taksonomiia-xbrl', cat: 'audit' },
   { slug: 'uzghodzheni-protsedury', cat: 'audit', homeOrder: 6, steps: true },

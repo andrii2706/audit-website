@@ -22,9 +22,10 @@ const pages: [string, string][] = [
   ['/zvity/zvit-pro-prozorist', '/reports'],
   ['/zvity', '/reports'],
   ['/rekomendatsii', '/about#recommendations'],
-  ['/news/123-ryzyky-podatkovykh-donarakhuvan', '/blog/torhova-marka-nerezydenta-podatkovi-ryzyky'],
-  ['/news/121-ryzyk-donarakhuvannia-pdv', '/blog/bezoplatni-pakety-ryzyk-pdv'],
-  ['/news/122-zdiisnennia-optovoi-torhivli-pyvom', '/blog/optova-torhivlia-pyvom-filiieiu'],
+  // The 2018 posts these pointed at were removed on 09.12.2026 (client): their old URLs land on the blog.
+  ['/news/123-ryzyky-podatkovykh-donarakhuvan', '/blog'],
+  ['/news/121-ryzyk-donarakhuvannia-pdv', '/blog'],
+  ['/news/122-zdiisnennia-optovoi-torhivli-pyvom', '/blog'],
   ['/news', '/blog'],
   ['/contact-us', '/contacts'],
 ];

@@ -1,8 +1,8 @@
 import type { Core } from '@strapi/strapi';
 import type { ContentUpdate } from './content-updates/shared';
-import { auditFocus, briefComplete, briefVerbatim, capitalMarketsTitle, hrRecordsAudit, industriesWithWhom, noBiographies, statsCompletedTasks, statsCooperation } from './content-updates/texts';
+import { aboutNoTransferPricing, auditFocus, briefComplete, briefVerbatim, capitalMarketsTitle, diiaCitySecond, hrRecordsAudit, industriesWithWhom, noBiographies, removeArticles2018, statsCooperation, statsWording } from './content-updates/texts';
 import { heroMining, heroVideo } from './content-updates/hero-video';
-import { industryPhotos, servicePhotos, servicePhotosStock, teamPhotos } from './content-updates/photos';
+import { clientServicePhotos, industryPhotos, servicePhotos, servicePhotosStock, newTeamMembers, teamPhotos } from './content-updates/photos';
 import { clientLogos, removeClients } from './content-updates/client-logos';
 import { reportFiles } from './content-updates/report-files';
 import { teamOrder } from './content-updates/team-order';
@@ -48,10 +48,22 @@ export const CONTENT_UPDATES: ContentUpdate[] = [
   { id: '2026-12-09-stats-cooperation', run: statsCooperation },
   // Client 09.12.2026: transfer pricing out of the tax-consulting list, «Аудит кадрового обліку» in its place.
   { id: '2026-12-09-hr-records-audit', run: hrRecordsAudit },
-  // Client 09.12.2026: «1000+ виконаних завдань» instead of «… клієнтів».
-  { id: '2026-12-09-stats-completed-tasks', run: statsCompletedTasks },
   // Client 09.12.2026: Дністер, Екскомбуд and Rik Auto off the «Нам довіряють» strip.
   { id: '2026-12-09-remove-clients', run: removeClients },
+  // Client 09.12.2026 (evening): the final wording of the four home stats; replaces «2026-12-09-stats-completed-tasks»
+  // (shipped for an hour), which databases that ran it keep in their done list.
+  { id: '2026-12-09-stats-wording', run: statsWording },
+  // The rest of the team portraits and the two members added locally on 09.12.2026 («на енві досі одна фотка»).
+  { id: '2026-12-09-team-members-new', run: newTeamMembers },
+  { id: '2026-12-09-team-photos-rest', run: teamPhotos },
+  // Client 09.12.2026: Дія Сіті second among the audit services; transfer pricing off the About list.
+  { id: '2026-12-09-diia-city-second', run: diiaCitySecond },
+  { id: '2026-12-09-about-no-transfer-pricing', run: aboutNoTransferPricing },
+  // Client 09.12.2026: their own pictures for the statutory audit, tax consulting and business analysis (same file
+  // names in seed-assets/services, so the shipped covers are swapped and an editor's own stays).
+  { id: '2026-12-09-service-photos-pinterest', run: clientServicePhotos },
+  // Client 09.12.2026: the 2018 posts of the old site off the blog.
+  { id: '2026-12-09-remove-2018-posts', run: removeArticles2018 },
 ];
 
 /** Runs every update this database hasn't had yet (after the seed, so a fresh database is marked as up to date too). */

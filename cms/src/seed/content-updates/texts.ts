@@ -53,10 +53,8 @@ export async function auditFocus(strapi: Strapi): Promise<string[]> {
   }
 
   // 3. Order of the services and the home tiles (fields shared by all languages, drafts included).
-  for (const [i, s] of list.entries()) {
-    await strapi.db.query(SVC).updateMany({ where: { slug: s.slug }, data: { order: i + 1, homeOrder: s.homeOrder ?? 0, homeFeatured: !!s.homeOrder } });
-  }
-  notes.push('home tiles: 03 Дія Сіті, 05 Надання впевненості, 07 Передпродажний аудит');
+  await applyServiceOrder(strapi);
+  notes.push('services and home tiles reordered');
 
   // 4. «Надання впевненості» as in the brief, and 5. search titles of the audit services.
   for (const locale of LOCALES) {
@@ -348,23 +346,105 @@ export async function hrRecordsAudit(strapi: Strapi): Promise<string[]> {
   return notes.length ? notes : ['nothing to change'];
 }
 
-/** The «+1000» label as shipped, replaced by «виконаних завдань» (client, 09.12.2026). */
-const COMPLETED_TASKS = {
-  value: '+1000',
-  old: { uk: 'задоволених клієнтів з аудиту та надання впевненості', en: 'satisfied audit and assurance clients' },
-} as const;
+/**
+ * The home stat labels shipped before, per position; any of them is replaced by the seed's current stat (value and
+ * label). Client, 09.12.2026: first «1000+ виконаних завдань», then the final wording «1000+ — успішних проєктів з
+ * аудиту та надання впевненості», «15+ — років досвіду …», «у 12+ — ключових галузях економіки», «95% — клієнтів
+ * повертаються та продовжують співпрацю».
+ */
+const SHIPPED_STAT_LABELS: Record<(typeof LOCALES)[number], string[][]> = {
+  uk: [
+    ['задоволених клієнтів з аудиту та надання впевненості', 'виконаних завдань'],
+    ['років на ринку аудиторських послуг'],
+    ['галузей економіки в яких ми є експертами'],
+    ['задоволених клієнтів повертається', 'задоволених клієнтів продовжують співпрацю'],
+  ],
+  en: [
+    ['satisfied audit and assurance clients', 'completed engagements'],
+    ['years in the audit market'],
+    ['industries we are experts in'],
+    ['of satisfied clients come back', 'of satisfied clients continue working with us'],
+  ],
+};
 
-/** Client, 09.12.2026: «Де пише 1000+ клієнтів пишемо 1000+ виконаних завдань», unless an editor changed the label. */
-export async function statsCompletedTasks(strapi: Strapi): Promise<string[]> {
+/** Rewrites every home stat that still holds a shipped label; an editor's own stat stays. */
+export async function statsWording(strapi: Strapi): Promise<string[]> {
   const notes: string[] = [];
   for (const locale of LOCALES) {
     const home = await strapi.documents(HOME).findFirst({ locale, populate: ['stats'] } as any);
     const stats = (home?.stats ?? []) as { id?: number; value: string; label: string }[];
-    const old = COMPLETED_TASKS.old[locale];
-    if (!home || !stats.some((s) => s.label === old)) continue;
-    const fresh = CONTENT[locale].homepage.stats.find((s) => s.value === COMPLETED_TASKS.value)!.label;
-    await save(strapi, HOME, home.documentId, locale, { stats: stats.map(({ id: _id, ...s }) => (s.label === old ? { ...s, label: fresh } : s)) });
-    notes.push(`${locale}: stat label`);
+    const fresh = CONTENT[locale].homepage.stats;
+    let changed = 0;
+    const next = stats.map(({ id: _id, ...st }) => {
+      const at = SHIPPED_STAT_LABELS[locale].findIndex((labels) => labels.includes(st.label));
+      if (at < 0 || !fresh[at]) return st;
+      changed++;
+      return { ...st, value: fresh[at].value, label: fresh[at].label };
+    });
+    if (!home || !changed) continue;
+    await save(strapi, HOME, home.documentId, locale, { stats: next });
+    notes.push(`${locale}: ${changed} stats`);
   }
   return notes.length ? notes : ['kept the editors’ wording'];
+}
+
+/** Writes the shipped order of the services and of the home tiles (fields shared by all languages, drafts included). */
+async function applyServiceOrder(strapi: Strapi) {
+  for (const [i, s] of allServices().entries()) {
+    await strapi.db.query(SVC).updateMany({ where: { slug: s.slug }, data: { order: i + 1, homeOrder: s.homeOrder ?? 0, homeFeatured: !!s.homeOrder } });
+  }
+}
+
+/** Client, 09.12.2026: the Дія Сіті report check right after the statutory audit, on the services page and the home tiles. */
+export async function diiaCitySecond(strapi: Strapi): Promise<string[]> {
+  await applyServiceOrder(strapi);
+  return ['services and home tiles reordered: Дія Сіті second'];
+}
+
+/** The «Ми готові допомогти» items about transfer pricing the client dropped on 09.12.2026. */
+const TRANSFER_PRICING_ITEMS = new Set([
+  'підготовка документації з трансферного ціноутворення',
+  'підготовка обґрунтувань, вибір методу, консультування по контрольованих операціях',
+  'preparation of justifications, method selection, counseling on controlled operations',
+]);
+
+type ListNode = { type: string; text?: string; children?: ListNode[] };
+const itemText = (item: ListNode) => (item.children ?? []).map((c) => c.text ?? '').join('');
+
+/**
+ * Client, 09.12.2026: «Про компанію / Ми готові допомогти — забрати про послуги з трансферного ціноутворення,
+ * підготовки обґрунтування щодо контрольованих операцій». Drops those list items from the About intro.
+ */
+export async function aboutNoTransferPricing(strapi: Strapi): Promise<string[]> {
+  const notes: string[] = [];
+  for (const locale of LOCALES) {
+    const about = await strapi.documents(ABOUT).findFirst({ locale } as any);
+    const intro = (about?.intro ?? []) as ListNode[];
+    let removed = 0;
+    const next = intro.map((b) => {
+      if (b.type !== 'list' || !b.children) return b;
+      const kept = b.children.filter((item) => !TRANSFER_PRICING_ITEMS.has(itemText(item)));
+      removed += b.children.length - kept.length;
+      return { ...b, children: kept };
+    });
+    if (!about || !removed) continue;
+    await save(strapi, ABOUT, about.documentId, locale, { intro: next });
+    notes.push(`${locale}: ${removed} items removed`);
+  }
+  return notes.length ? notes : ['nothing to remove'];
+}
+
+/** The old site's «Публікації» of 2018, removed from the blog at the client's request (09.12.2026). */
+export const REMOVED_ARTICLES = ['torhova-marka-nerezydenta-podatkovi-ryzyky', 'bezoplatni-pakety-ryzyk-pdv', 'optova-torhivlia-pyvom-filiieiu'];
+
+/** Client, 09.12.2026: «У блозі забрати блоки з 2018 року». Deletes those posts in every language. */
+export async function removeArticles2018(strapi: Strapi): Promise<string[]> {
+  const removed: string[] = [];
+  for (const slug of REMOVED_ARTICLES) {
+    const doc = await strapi.documents(ARTICLE).findFirst({ filters: { slug } } as any);
+    if (!doc) continue;
+    await strapi.documents(ARTICLE).delete({ documentId: doc.documentId, locale: '*' } as any);
+    removed.push(slug);
+  }
+  return [removed.length ? `posts removed: ${removed.length}` : 'nothing to remove'];
 }
