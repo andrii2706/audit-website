@@ -1,8 +1,8 @@
 import type { Core } from '@strapi/strapi';
 import type { ContentUpdate } from './content-updates/shared';
-import { auditFocus, briefComplete, briefVerbatim, noBiographies } from './content-updates/texts';
+import { auditFocus, briefComplete, briefVerbatim, capitalMarketsTitle, industriesWithWhom, noBiographies, statsCooperation } from './content-updates/texts';
 import { heroMining, heroVideo } from './content-updates/hero-video';
-import { industryPhotos, servicePhotos, servicePhotosStock } from './content-updates/photos';
+import { industryPhotos, servicePhotos, servicePhotosStock, teamPhotos } from './content-updates/photos';
 import { clientLogos } from './content-updates/client-logos';
 import { reportFiles } from './content-updates/report-files';
 import { teamOrder } from './content-updates/team-order';
@@ -40,6 +40,12 @@ export const CONTENT_UPDATES: ContentUpdate[] = [
   { id: '2026-12-08-team-order', run: teamOrder },
   // Client 08.12.2026: photos for the consulting and legal services (only empty covers are filled).
   { id: '2026-12-08-service-photos-rest', run: servicePhotos },
+  // Client 09.12.2026: service 13 renamed, «Галузі, з якими ми працюємо», team portraits shipped with the code,
+  // «95% … продовжують співпрацю».
+  { id: '2026-12-09-capital-markets-title', run: capitalMarketsTitle },
+  { id: '2026-12-09-industries-with-whom', run: industriesWithWhom },
+  { id: '2026-12-09-team-photos', run: teamPhotos },
+  { id: '2026-12-09-stats-cooperation', run: statsCooperation },
 ];
 
 /** Runs every update this database hasn't had yet (after the seed, so a fresh database is marked as up to date too). */

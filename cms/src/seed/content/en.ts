@@ -315,9 +315,9 @@ const en: SiteContent = {
       { value: '+1000', label: 'satisfied audit and assurance clients' },
       { value: '+15', label: 'years in the audit market' },
       { value: '+12', label: 'industries we are experts in' },
-      { value: '95%', label: 'of satisfied clients come back' },
+      { value: '95%', label: 'of satisfied clients continue working with us' },
     ],
-    statsText: 'The quality of our audit services was confirmed by Order 36-к following an external review by the Quality Inspection of the Audit Public Oversight Body\n\nEvery day the quality of our services is confirmed by satisfied clients, 95% of whom come back.\n\nOur commitment to clients, to the profession, to ethical principles and to a transparent and sustainable way of doing business has become our goal: providing high-quality audit services.',
+    statsText: 'The quality of our audit services was confirmed by Order 36-к following an external review by the Quality Inspection of the Audit Public Oversight Body\n\nEvery day the quality of our services is confirmed by satisfied clients, 95% of whom continue working with us.\n\nOur commitment to clients, to the profession, to ethical principles and to a transparent and sustainable way of doing business has become our goal: providing high-quality audit services.',
     whyTitle: 'Why choose us?',
     whyText: 'Business Partners is your reliable guide to audit, tax and management decisions. We help Ukrainian businesses, international organisations and investors find a way out of the most complex situations, delivering the highest quality of services at a reasonable price.\n\nClients come to us when they need to ensure transparency of and trust in their financial statements, convert them, raise financing, protect the business legally, or scale up or reorganise the company.\n\nWhy private and public clients, investors and lenders choose us:',
     reasons: [

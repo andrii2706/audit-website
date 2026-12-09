@@ -1,7 +1,7 @@
 /** Photos shipped in cms/seed-assets: service covers and the industry slider. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { LOCALES, SVC, HOME, save, uploadSeedAsset, type Strapi } from './shared';
+import { LOCALES, SVC, HOME, TEAM, save, uploadSeedAsset, type Strapi } from './shared';
 
 /** Service photos shipped in cms/seed-assets/services/<slug>.jpg (client 07.12.2026; free Pexels photos since the evening, see servicePhotosStock). */
 export const SERVICE_PHOTOS_DIR = 'services';
@@ -121,4 +121,27 @@ export async function industryPhotos(strapi: Strapi): Promise<string[]> {
     set++;
   }
   return [`industry photos: ${uploaded.size} files, ${set} languages updated`];
+}
+
+/**
+ * Team portraits shipped in cms/seed-assets/team, by the member's Ukrainian name (client 09.12.2026: «не бачу фото
+ * нашої команди» — photos uploaded only into one local database never reached the others). Add a line per photo.
+ */
+export const TEAM_PHOTOS: Record<string, string> = {
+  'Цуприк Наталія Андріївна': 'tsupryk.jpg',
+};
+export const TEAM_PHOTOS_DIR = 'team';
+
+/** Puts the shipped portraits onto members without a photo, in both languages (one upload per file). */
+export async function teamPhotos(strapi: Strapi): Promise<string[]> {
+  const notes: string[] = [];
+  for (const [name, file] of Object.entries(TEAM_PHOTOS)) {
+    const uk = await strapi.documents(TEAM).findFirst({ locale: 'uk', filters: { name }, populate: ['photo'] } as any);
+    if (!uk) { notes.push(`not found: ${name}`); continue; }
+    if (uk.photo) { notes.push(`kept own photo: ${name}`); continue; }
+    const upload = await uploadSeedAsset(strapi, `${TEAM_PHOTOS_DIR}/${file}`, 'image/jpeg', name);
+    for (const locale of LOCALES) await save(strapi, TEAM, uk.documentId, locale, { photo: upload.id });
+    notes.push(`photo: ${name}`);
+  }
+  return notes;
 }

@@ -35,7 +35,7 @@ const en: Titles = {
   'pidhotovka-do-e-audytu': 'Preparing for e-audit (SAF-T UA)',
   'uzghodzheni-protsedury': 'Agreed-upon audit procedures',
   'ohliad-promizhnoi-zvitnosti': 'Review of interim financial statements',
-  'audyt-dlia-nktspfr': 'Statutory audit for the NSSMC',
+  'audyt-dlia-nktspfr': 'Audit for capital markets and financial services',
   'audyt-neprybutkovykh-orhanizatsii': 'Audit of non-profits and grant project reports',
   'do-uvahy-rezydentiv-diia-city': 'Diia City compliance report and its audit',
   'reorhanizatsiia-biznesu': 'Reorganising a business: what to know in advance',

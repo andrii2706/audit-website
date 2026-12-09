@@ -122,7 +122,7 @@ We work together with companies operating both within and beyond Ukraine. We off
   },
   newServices: {
     'audyt-dlia-nktspfr': {
-      title: 'Statutory Audit for the National Securities and Stock Market Commission',
+      title: 'Audit for Capital Markets and Financial Services',
       excerpt: 'Audit of professional issuers and market professionals that meets all the requirements set by the National Securities and Stock Market Commission.',
       badge: 'NSSMC',
       body: md(`

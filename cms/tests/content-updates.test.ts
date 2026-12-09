@@ -7,6 +7,8 @@ import * as legacy from '../src/seed/legacy';
 import * as structure from '../src/seed/structure';
 import ukContent from '../src/seed/content/uk';
 import { teamOrder } from '../src/seed/content-updates/team-order';
+import { capitalMarketsTitle, industriesWithWhom, statsCooperation } from '../src/seed/content-updates/texts';
+import { TEAM_PHOTOS, TEAM_PHOTOS_DIR, teamPhotos } from '../src/seed/content-updates/photos';
 
 /** A strapi stand-in with just the core store the updates runner uses. */
 function fakeStrapi(initial: string[] | null = null) {
@@ -176,7 +178,8 @@ describe('2026-11-27-brief-verbatim', () => {
     const ukHome = pick(updates, 'homepage', 'uk')!.data;
     expect(ukHome.whyTitle).toBe('Чому обирають нас?');
     expect(ukHome.estimateText).toBe('Ми завжди на зв’язку з вами. Надішліть ваше звернення і ми надамо зворотній звязок.');
-    expect(ukHome.statsText).toMatch(/95% яких повертається\./);
+    // The seed carries the client's correction of 09.12.2026 («продовжують співпрацю»).
+    expect(ukHome.statsText).toMatch(/95% яких продовжують співпрацю\./);
     expect(ukHome.stats.map((s: any) => s.value)).toEqual(['+1000', '+15', '+12', '95%']);
     expect(ukHome.industries).toHaveLength(9);
     expect(ukHome.reasons.map((r: any) => r.title)).not.toContain('Підтверджена якість');
@@ -476,5 +479,70 @@ describe('team order (client 08.12.2026)', () => {
     expect(updates).toContainEqual({ documentId: 'doc-0', locale: 'en', order: 1 });
     expect(updates).toContainEqual({ documentId: 'doc-2', locale: 'en', order: 2 });
     expect(updates.filter((u) => u.documentId === 'doc-1')).toEqual([]);
+  });
+});
+
+describe('client edits of 09.12.2026', () => {
+  /** One document per locale, as `docs[locale]`; records every update. */
+  const fakeDocs = (docs: Record<string, any>) => {
+    const updates: { locale: string; data: any }[] = [];
+    const uploads: any[] = [];
+    const strapi = {
+      dirs: { app: { root: process.cwd() } },
+      contentType: () => ({ options: { draftAndPublish: false } }),
+      documents: () => ({
+        findFirst: async ({ locale }: any) => docs[locale] ?? null,
+        update: async ({ locale, data }: any) => { updates.push({ locale, data }); },
+      }),
+      plugin: () => ({ service: () => ({ upload: async (a: any) => { uploads.push(a); return [{ id: 9 }]; } }) }),
+    };
+    return { strapi, updates, uploads };
+  };
+
+  it('renames service 13 and its English search title, but only while they hold the shipped wording', async () => {
+    const f = fakeDocs({
+      uk: { documentId: 's', title: 'Обов’язковий аудит для НКЦПФР' },
+      en: { documentId: 's', title: 'Statutory Audit for the National Securities and Stock Market Commission', seo: { id: 3, metaTitle: 'Statutory audit for the NSSMC', metaDescription: 'd' } },
+    });
+    expect(await capitalMarketsTitle(f.strapi as any)).toEqual(['uk: title', 'en: title, seo']);
+    expect(f.updates[0].data.title).toBe('Аудит для ринку капіталів та фінансові послуги');
+    expect(f.updates[1].data.title).toBe('Audit for Capital Markets and Financial Services');
+    expect(f.updates[1].data.seo).toMatchObject({ metaTitle: 'Audit for capital markets and financial services', metaDescription: expect.any(String) });
+    expect(f.updates[1].data.seo).not.toHaveProperty('id');
+    const own = fakeDocs({ uk: { documentId: 's', title: 'Свій заголовок' } });
+    expect(await capitalMarketsTitle(own.strapi as any)).toEqual(['nothing to change']);
+  });
+
+  it('changes «в яких» to «з якими» only in the shipped heading', async () => {
+    const f = fakeDocs({ uk: { documentId: 'h', industriesTitle: 'Галузі, в яких ми працюємо' } });
+    expect(await industriesWithWhom(f.strapi as any)).toEqual(['heading changed']);
+    expect(f.updates).toEqual([{ locale: 'uk', data: { industriesTitle: 'Галузі, з якими ми працюємо' } }]);
+    const own = fakeDocs({ uk: { documentId: 'h', industriesTitle: 'Наші галузі' } });
+    expect(await industriesWithWhom(own.strapi as any)).toEqual(['kept the heading']);
+  });
+
+  it('rewrites the 95 % label and sentence, keeps the other stats and paragraphs', async () => {
+    const f = fakeDocs({
+      uk: {
+        documentId: 'h',
+        stats: [{ id: 1, value: '+15', label: 'років' }, { id: 2, value: '95%', label: 'задоволених клієнтів повертається' }],
+        statsText: 'Перший абзац.\n\nЩоденно якість наших послуг підтверджують задоволені клієнти, 95% яких повертається.\n\nТретій.',
+      },
+      en: { documentId: 'h', stats: [{ value: '95%', label: 'An editor wrote this' }], statsText: 'Own text.' },
+    });
+    expect(await statsCooperation(f.strapi as any)).toEqual(['uk: stats, statsText']);
+    const { data } = f.updates[0];
+    expect(data.stats).toEqual([{ value: '+15', label: 'років' }, { value: '95%', label: 'задоволених клієнтів продовжують співпрацю' }]);
+    expect(data.statsText).toBe('Перший абзац.\n\nЩоденно якість наших послуг підтверджують задоволені клієнти, 95% яких продовжують співпрацю.\n\nТретій.');
+  });
+
+  it('ships every team portrait and puts it on a member without a photo in both languages', async () => {
+    for (const file of Object.values(TEAM_PHOTOS)) expect(fs.existsSync(path.join(process.cwd(), 'seed-assets', TEAM_PHOTOS_DIR, file))).toBe(true);
+    const f = fakeDocs({ uk: { documentId: 'm', photo: null } });
+    expect(await teamPhotos(f.strapi as any)).toEqual(['photo: Цуприк Наталія Андріївна']);
+    expect(f.uploads).toHaveLength(1);
+    expect(f.updates).toEqual([{ locale: 'uk', data: { photo: 9 } }, { locale: 'en', data: { photo: 9 } }]);
+    const own = fakeDocs({ uk: { documentId: 'm', photo: { id: 4 } } });
+    expect(await teamPhotos(own.strapi as any)).toEqual(['kept own photo: Цуприк Наталія Андріївна']);
   });
 });

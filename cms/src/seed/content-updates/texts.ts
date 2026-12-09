@@ -236,3 +236,75 @@ export async function briefVerbatim(strapi: Strapi): Promise<string[]> {
   }
   return notes;
 }
+
+/** The service «Обов’язковий аудит для НКЦПФР» as it was shipped, both languages. */
+const CAPITAL_MARKETS = {
+  slug: 'audyt-dlia-nktspfr',
+  old: { uk: 'Обов’язковий аудит для НКЦПФР', en: 'Statutory Audit for the National Securities and Stock Market Commission' },
+  oldSeo: { en: 'Statutory audit for the NSSMC' },
+};
+
+/**
+ * Client, 09.12.2026: audit service 13 «аудит для НКЦПФР» becomes «Аудит для ринку капіталів та фінансові послуги»
+ * (the address stays). Only the shipped title and search title are replaced, never an editor's own.
+ */
+export async function capitalMarketsTitle(strapi: Strapi): Promise<string[]> {
+  const notes: string[] = [];
+  for (const locale of LOCALES) {
+    const d = await strapi.documents(SVC).findFirst({ filters: { slug: CAPITAL_MARKETS.slug }, locale, populate: ['seo'] } as any);
+    if (!d) continue;
+    const data: Record<string, unknown> = {};
+    if (d.title === CAPITAL_MARKETS.old[locale]) data.title = legacy.LEGACY[locale].newServices[CAPITAL_MARKETS.slug].title;
+    const oldSeo = (CAPITAL_MARKETS.oldSeo as Record<string, string>)[locale];
+    if (oldSeo && d.seo?.metaTitle === oldSeo) {
+      const { id: _id, ...rest } = d.seo as Record<string, unknown>;
+      data.seo = { ...rest, ...seoFor(locale, CAPITAL_MARKETS.slug) };
+    }
+    if (!Object.keys(data).length) continue;
+    await save(strapi, SVC, d.documentId, locale, data);
+    notes.push(`${locale}: ${Object.keys(data).join(', ')}`);
+  }
+  return notes.length ? notes : ['nothing to change'];
+}
+
+/** Client, 09.12.2026: «Галузі, з якими ми працюємо» instead of «в яких», unless an editor changed the heading. */
+export async function industriesWithWhom(strapi: Strapi): Promise<string[]> {
+  const home = await strapi.documents(HOME).findFirst({ locale: 'uk' } as any);
+  if (!home || home.industriesTitle !== 'Галузі, в яких ми працюємо') return ['kept the heading'];
+  await save(strapi, HOME, home.documentId, 'uk', { industriesTitle: CONTENT.uk.homepage.industriesTitle });
+  return ['heading changed'];
+}
+
+/** The 95 % lines as shipped, replaced by «продовжують співпрацю» (client, 09.12.2026). */
+const COOPERATION = {
+  uk: { label: 'задоволених клієнтів повертається', text: 'задоволені клієнти, 95% яких повертається.' },
+  en: { label: 'of satisfied clients come back', text: 'satisfied clients, 95% of whom come back.' },
+} as const;
+
+/**
+ * Client, 09.12.2026: «Там де про 95 відсотків … продовжують співпрацю». Rewrites the home stat label and the sentence in
+ * the text under the numbers where they still hold the shipped wording.
+ */
+export async function statsCooperation(strapi: Strapi): Promise<string[]> {
+  const notes: string[] = [];
+  for (const locale of LOCALES) {
+    const home = await strapi.documents(HOME).findFirst({ locale, populate: ['stats'] } as any);
+    if (!home) continue;
+    const old = COOPERATION[locale];
+    const fresh = CONTENT[locale].homepage;
+    const freshLabel = fresh.stats.find((s) => s.value === '95%')!.label;
+    const freshSentence = (fresh.statsText ?? '').split('\n\n').find((p) => p.includes('95%'))!;
+    const data: Record<string, unknown> = {};
+    const stats = (home.stats ?? []) as { id?: number; value: string; label: string }[];
+    if (stats.some((s) => s.label === old.label)) {
+      data.stats = stats.map(({ id: _id, ...s }) => (s.label === old.label ? { ...s, label: freshLabel } : s));
+    }
+    if (typeof home.statsText === 'string' && home.statsText.includes(old.text)) {
+      data.statsText = home.statsText.replace(/[^\n]*95%[^\n]*/, freshSentence);
+    }
+    if (!Object.keys(data).length) continue;
+    await save(strapi, HOME, home.documentId, locale, data);
+    notes.push(`${locale}: ${Object.keys(data).join(', ')}`);
+  }
+  return notes.length ? notes : ['kept the editors’ wording'];
+}
