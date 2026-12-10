@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as S from '@/lib/strapi';
-import { createLead, documentImageUrl, getFaqs, getGlobal, mediaUrl, uploadSourceUrl } from '@/lib/strapi';
+import { createLead, documentImageUrl, getFaqs, getGlobal, mediaAspectRatio, mediaUrl, uploadSourceUrl } from '@/lib/strapi';
 
 const fetchMock = vi.fn();
 beforeEach(() => {
@@ -52,6 +52,12 @@ describe('media URLs', () => {
     expect(mediaUrl({ url: '/uploads/a.jpg' })).toBe('http://cms.test/uploads/a.jpg');
     expect(mediaUrl({ url: 'https://cdn.example.com/a.jpg' })).toBe('https://cdn.example.com/a.jpg');
     expect(mediaUrl(null)).toBeNull();
+  });
+  it('gives an image\'s aspect ratio only when Strapi knows both sides', () => {
+    expect(mediaAspectRatio({ url: '/uploads/hero.jpg', width: 734, height: 1195 })).toBeCloseTo(734 / 1195);
+    expect(mediaAspectRatio({ url: '/uploads/hero.jpg', width: 734 })).toBeNull();
+    expect(mediaAspectRatio({ url: '/uploads/hero.jpg', width: 734, height: 0 })).toBeNull();
+    expect(mediaAspectRatio(null)).toBeNull();
   });
   it('fetches originals only from this CMS (no other hosts, no path tricks)', () => {
     expect(uploadSourceUrl({ url: '/uploads/scan.png' })).toBe('http://cms.test/uploads/scan.png');

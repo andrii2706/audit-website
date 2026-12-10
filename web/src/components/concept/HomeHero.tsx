@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createScene, type Scene } from './globe';
 import { PIN, THEME_EVENT } from './events';
 import { useScrollScene, type Motion } from './scroll-scene';
@@ -9,6 +9,8 @@ import './hero-media.css';
 
 type Props = {
   head: ReactNode; mediaTitle: ReactNode; mediaFoot: ReactNode; labelledBy: string; videoSrc?: string | null; imageSrc?: string | null;
+  /** The photo's width / height (from its Strapi file); without it the sharp photo is contained in the window. */
+  imageRatio?: number | null;
 };
 
 /** What plays in the hero window: the canvas globe or the client's video (a still photo plays nothing). */
@@ -40,7 +42,7 @@ function openingScene({ gsap }: Motion, hero: HTMLElement): () => void {
   const headEl = hero.querySelector<HTMLElement>('[data-hero-head]')!;
   const stage = hero.querySelector<HTMLElement>('[data-hero-stage]')!;
   const media = stage.querySelector<HTMLElement>('[data-media]')!;
-  const inner = [...media.querySelectorAll<HTMLElement>('.media-image, .media-video, .media-canvas, .media-shade, .media-in')];
+  const inner = [...media.querySelectorAll<HTMLElement>('.media-photo, .media-video, .media-canvas, .media-shade, .media-in')];
   const copy = media.querySelector<HTMLElement>('.media-in');
   hero.classList.add('hero--scene');
   const box: WindowBox = { width: 1, height: 1, dot: DOT, top: 0, left: 0 };
@@ -93,18 +95,44 @@ function jumpToAnchorAgain({ ScrollTrigger }: Motion) {
   });
 }
 
+/** `.media` modifiers for the photo layout (hero-media.css): a card at the photo's own ratio, or contained without one. */
+function mediaClassName(imageSrc?: string | null, imageRatio?: number | null): string {
+  if (!imageSrc) return 'media';
+  return imageRatio ? 'media media--photo' : 'media media--photo media--photo-fit';
+}
+
+/**
+ * The client's photo is a small portrait (design 10.12.2026): stretched over a landscape screen it blurs, so a blurred,
+ * darkened copy fills the window and the sharp photo stands on it as a card (hero-media.css). One container, so the
+ * scene counter-scales both layers together. Plain <img>s like the <video>: the window's transforms size them, not
+ * next/image. Decorative, above the fold; the second copy is the same, already requested URL.
+ */
+function HeroPhoto({ src }: { src: string }) {
+  return (
+    <div className="media-photo" data-media-image>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="media-photo-fill" src={src} alt="" loading="eager" decoding="async" />
+      <div className="media-photo-card">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" loading="eager" fetchPriority="high" decoding="async" />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Home hero (as on fintexinc.com, client 07.12.2026: «з крапочки … відос збільшується до великого»): under the headline
  * sits a dot — a 16px window into a moving picture. While the visitor scrolls, the section stays pinned, the window
  * opens from that dot to the whole screen, the headline fades and its white copy rises over the picture. The picture is the photo uploaded in the CMS
- * (Homepage → heroImage, client 09.12.2026: «ця фотка має бути замість відео на заставці»), else the video
+ * (Homepage → heroImage, client 09.12.2026: «ця фотка має бути замість відео на заставці»; a sharp card on a blurred
+ * copy of itself, the copy over the card's upper part — see HeroPhoto), else the video
  * (Homepage → heroVideo), else the canvas globe (globe.ts); a video or the globe plays in the small window too, only
  * while visible. The window grows with transforms only (the box scaled, the picture counter-scaled to its real size, so the
  * window reveals it rather than zooming it) — no clip-path, which repainted the 1080p video every frame and stuttered
  * («відео дуже багує»). Before hydration the dot is drawn by CSS at the same place; on short windows and under reduced
  * motion: the headline, then the picture as a square card.
  */
-export default function HomeHero({ head, mediaTitle, mediaFoot, labelledBy, videoSrc, imageSrc }: Props) {
+export default function HomeHero({ head, mediaTitle, mediaFoot, labelledBy, videoSrc, imageSrc, imageRatio }: Props) {
   const root = useRef<HTMLElement>(null);
   const scene = useRef<Player | null>(null);
   const state = useRef({ visible: false, opened: true });
@@ -173,11 +201,13 @@ export default function HomeHero({ head, mediaTitle, mediaFoot, labelledBy, vide
     <section ref={root} className="hero" id="top" aria-labelledby={labelledBy}>
       <div className="hero-head" data-hero-head>{head}</div>
       <div className="hero-stage" data-hero-stage>
-        <div className="media" data-media>
+        <div
+          className={mediaClassName(imageSrc, imageRatio)}
+          style={imageSrc && imageRatio ? ({ '--photo-ratio': imageRatio } as CSSProperties) : undefined}
+          data-media
+        >
           {imageSrc ? (
-            // A plain <img> like the <video>: the window's transforms size it, not next/image. Decorative, above the fold.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="media-image" data-media-image src={imageSrc} alt="" loading="eager" fetchPriority="high" decoding="async" />
+            <HeroPhoto src={imageSrc} />
           ) : videoSrc ? (
             <video className="media-video" data-media-video src={videoSrc} muted loop playsInline preload="metadata" aria-hidden="true" />
           ) : (

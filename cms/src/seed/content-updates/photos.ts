@@ -81,8 +81,9 @@ export const INDUSTRY_PHOTOS: Record<string, string | null> = {
   'Сфера ІТ': null,
   'Видобування': 'mining.jpg',
   'Відновлювальна енергетика': 'energy.jpg',
-  'Охорона здоров\u2019я': null,
-  'Діяльність професійних учасників ринку цінних паперів': null,
+  // Pexels 10827916 and 11798250 (free licence), chosen on 10.12.2026.
+  'Охорона здоров\u2019я': 'health.jpg',
+  'Діяльність професійних учасників ринку цінних паперів': 'securities.jpg',
 };
 export const INDUSTRY_PHOTOS_DIR = 'industries';
 

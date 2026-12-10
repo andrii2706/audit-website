@@ -19,7 +19,7 @@ import { getDictionary } from '@/i18n/get-dictionary';
 import { daysUntil, formatDate } from '@/lib/format';
 import { buildMetadata, faqLd } from '@/lib/seo';
 import {
-  getAllServices, getArticles, getAudiences, getCategories, getClients, getFaqs, getFeaturedServices, getGlobal, getHomepage, getNews, getTeam, mediaUrl,
+  getAllServices, getArticles, getAudiences, getCategories, getClients, getFaqs, getFeaturedServices, getGlobal, getHomepage, getNews, getTeam, mediaAspectRatio, mediaUrl,
 } from '@/lib/strapi';
 
 export const revalidate = 3600;
@@ -85,6 +85,7 @@ export default async function HomePage({ params }: Props) {
         labelledBy="hero-title"
         videoSrc={mediaUrl(home?.heroVideo ?? null)}
         imageSrc={mediaUrl(home?.heroImage ?? null)}
+        imageRatio={mediaAspectRatio(home?.heroImage ?? null)}
         head={
           <>
             <HeroArt />

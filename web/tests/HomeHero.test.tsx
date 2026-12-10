@@ -4,14 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const globe = { play: vi.fn(), pause: vi.fn(), frame: vi.fn(), recolour: vi.fn(), destroy: vi.fn() };
 vi.mock('@/components/concept/globe', () => ({ createScene: vi.fn(() => globe) }));
-const motion = vi.hoisted(() => ({ added: [] as string[], reverted: 0 }));
-vi.mock('@/components/concept/gsap', () => ({
-  gsap: {
-    context: (fn: () => void) => { fn(); return { revert: () => { motion.reverted++; } }; },
-    matchMedia: () => ({ add: (q: string) => { motion.added.push(q); } }),
-  },
-  ScrollTrigger: { refresh: vi.fn() },
-}));
+const motion = vi.hoisted(() => ({ added: [] as string[], scenes: [] as (() => void)[], reverted: 0 }));
+vi.mock('@/components/concept/gsap', () => {
+  const timeline: Record<string, () => unknown> = {};
+  for (const step of ['to', 'fromTo']) timeline[step] = () => timeline;
+  return {
+    gsap: {
+      context: (fn: () => void) => { fn(); return { revert: () => { motion.reverted++; } }; },
+      matchMedia: () => ({ add: (q: string, scene: () => void) => { motion.added.push(q); motion.scenes.push(scene); } }),
+      timeline: () => timeline,
+    },
+    ScrollTrigger: { refresh: vi.fn() },
+  };
+});
 
 import HomeHero, { windowFrame } from '@/components/concept/HomeHero';
 
@@ -56,21 +61,49 @@ describe('HomeHero picture', () => {
     expect(pause).toHaveBeenCalled();
   });
 
-  it('shows the CMS photo instead of the video, eagerly loaded and with nothing to play', () => {
+  const photoProps = { ...props, videoSrc: 'http://cms.test/uploads/plant.mp4', imageSrc: 'http://cms.test/uploads/handshake.jpg' };
+
+  it('shows the CMS photo instead of the video, with nothing to play', () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
-    const { container } = render(
-      <HomeHero {...props} videoSrc="http://cms.test/uploads/plant.mp4" imageSrc="http://cms.test/uploads/handshake.jpg" />,
-    );
-    const img = container.querySelector('img.media-image') as HTMLImageElement;
-    expect(img.getAttribute('src')).toBe('http://cms.test/uploads/handshake.jpg');
-    expect(img.getAttribute('alt')).toBe('');
-    expect(img.getAttribute('loading')).toBe('eager');
-    expect(img.getAttribute('fetchpriority')).toBe('high');
+    const { container } = render(<HomeHero {...photoProps} imageRatio={734 / 1195} />);
     expect(container.querySelector('video')).toBeNull();
     expect(container.querySelector('canvas')).toBeNull();
     observed(true);
     expect(play).not.toHaveBeenCalled();
     expect(globe.play).not.toHaveBeenCalled();
+  });
+
+  it('lays the sharp photo as a card on a blurred copy of itself, both in one container the scene counter-scales', () => {
+    const { container } = render(<HomeHero {...photoProps} imageRatio={734 / 1195} />);
+    const layers = container.querySelector('.media > .media-photo')!;
+    const fill = layers.querySelector('img.media-photo-fill') as HTMLImageElement;
+    const card = layers.querySelector('.media-photo-card > img') as HTMLImageElement;
+    expect([fill, card].map((img) => img.getAttribute('src'))).toEqual([photoProps.imageSrc, photoProps.imageSrc]);
+    expect([fill, card].map((img) => img.getAttribute('alt'))).toEqual(['', '']);
+    expect([fill, card].map((img) => img.getAttribute('loading'))).toEqual(['eager', 'eager']);
+    expect(card.getAttribute('fetchpriority')).toBe('high');
+  });
+
+  it('sizes the card by the photo\'s own aspect ratio from the CMS', () => {
+    const { container } = render(<HomeHero {...photoProps} imageRatio={0.5} />);
+    const media = container.querySelector<HTMLElement>('.media')!;
+    expect(media.className).toBe('media media--photo');
+    expect(media.style.getPropertyValue('--photo-ratio')).toBe('0.5');
+  });
+
+  it('contains the photo when its size is unknown', () => {
+    const { container } = render(<HomeHero {...photoProps} imageRatio={null} />);
+    const media = container.querySelector<HTMLElement>('.media')!;
+    expect(media.className).toBe('media media--photo media--photo-fit');
+    expect(media.style.getPropertyValue('--photo-ratio')).toBe('');
+  });
+
+  it('leaves the video window as it was: no photo layers, no photo modifiers', () => {
+    const { container } = render(<HomeHero {...props} videoSrc="http://cms.test/uploads/plant.mp4" imageRatio={0.5} />);
+    const media = container.querySelector<HTMLElement>('.media')!;
+    expect(media.className).toBe('media');
+    expect(media.getAttribute('style')).toBeNull();
+    expect(container.querySelector('.media-photo')).toBeNull();
   });
 
   it('keeps the video when there is no photo', () => {
@@ -103,6 +136,18 @@ describe('hero window (windowFrame)', () => {
     expect(windowFrame(box, 1)).toEqual({ box: 'translate3d(0px, 0px, 0) scale(1, 1)', content: 'scale(1, 1)' });
     const half = windowFrame(box, 0.5);
     expect(half.box).toBe('translate3d(247.5px, 150px, 0) scale(0.505, 0.51)');
+  });
+});
+
+describe('the pinned scene', () => {
+  it('counter-scales the photo\'s container like the shade, so neither layer is stretched', async () => {
+    motion.scenes.length = 0;
+    const { container } = render(<HomeHero {...props} imageSrc="/hero.jpg" imageRatio={0.6} />);
+    await vi.waitFor(() => expect(motion.scenes).toHaveLength(1));
+    motion.scenes[0]();
+    const photo = container.querySelector<HTMLElement>('.media-photo')!;
+    expect(photo.style.transform).toMatch(/^scale\(/);
+    expect(photo.style.transform).toBe(container.querySelector<HTMLElement>('.media-shade')!.style.transform);
   });
 });
 

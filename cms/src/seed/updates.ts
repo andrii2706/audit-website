@@ -86,6 +86,8 @@ export const CONTENT_UPDATES: ContentUpdate[] = [
   { id: '2026-12-09-quality-order-2026', run: qualityOrder2026 },
   // Client 09.12.2026: «Надання впевненості» — the СІД check (investors' Special Investment Agreement).
   { id: '2026-12-09-assurance-sid', run: assuranceSid },
+  // 10.12.2026: photos for «Охорона здоров’я» and «Діяльність професійних учасників ринку цінних паперів» (rows without one).
+  { id: '2026-12-10-industry-photos-rest', run: industryPhotos },
 ];
 
 /** Runs every update this database hasn't had yet (after the seed, so a fresh database is marked as up to date too). */

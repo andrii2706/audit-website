@@ -309,6 +309,11 @@ export function mediaUrl(m: Media): string | null {
   return m.url.startsWith('http') ? m.url : `${STRAPI_PUBLIC_URL}${m.url}`;
 }
 
+/** Width / height of an uploaded image, when Strapi recorded its size. */
+export function mediaAspectRatio(m: Media): number | null {
+  return m?.width && m.height ? m.width / m.height : null;
+}
+
 /** Where the server fetches an uploaded file from (only files in this CMS's own /uploads/, never other hosts). */
 export function uploadSourceUrl(m: Media): string | null {
   const u = m?.url;

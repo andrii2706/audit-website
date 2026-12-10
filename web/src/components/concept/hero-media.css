@@ -5,11 +5,19 @@
  *   the flow (the hero already one screen tall), then `.hero--scene` takes over at the same place: the pinned rules of
  *   concept.css without their clip-path, the window drawn with transforms set from JS.
  * - Short windows and reduced motion: a square rounded card under the heading, the video plays (or the photo shows) in it.
+ * - The client's photo (Homepage heroImage) is a small portrait (734×1195): stretched over a landscape window it blurs.
+ *   Design 10.12.2026: in the open window a blurred, darkened copy fills it and the sharp photo stands on it as a card at
+ *   its own aspect ratio (`--photo-ratio`, set from the Strapi file; `.media--photo-fit` without one: contained), with
+ *   the white title over the card's upper part, above the people in its middle («варіант два»). The blur is static: the
+ *   scene only transforms `.media-photo`, both layers' container. The dot and the square card just show the photo as a
+ *   cover.
  */
 @layer components {
   .hero .media-foot { font-size: 13px; }
-  /* The client's still photo (Homepage heroImage) fills the window exactly like the video (concept.css .media-video). */
-  .hero .media-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* The photo as a cover, like the video (concept.css .media-video): the dot and the square card. */
+  .hero .media-photo, .hero .media-photo-card { position: absolute; inset: 0; overflow: hidden; }
+  .hero .media-photo-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hero .media-photo-fill { display: none; }
 
   /* Static: the square card. */
   .hero:not(.hero--scene) { height: auto; overflow: visible; }
@@ -35,6 +43,44 @@
 
   .hero.hero--scene .hero-stage { clip-path: none; }
   .hero.hero--scene .hero-stage .media { border-radius: 0; transform-origin: 0 0; will-change: transform; contain: paint; }
-  .hero.hero--scene .media-image, .hero.hero--scene .media-video, .hero.hero--scene .media-canvas,
+  .hero.hero--scene .media-photo, .hero.hero--scene .media-video, .hero.hero--scene .media-canvas,
   .hero.hero--scene .media-shade { will-change: transform; }
+
+  /* The photo in the open window. `.media` is a size container: cq units = the window (full size, the scale aside). */
+  .hero.hero--scene .media--photo {
+    --card-gap: 96px; /* above and below the card on phones: room for the header and the title */
+    --card-gutter: 16px;
+    --card-h: min(100cqh - 2 * var(--card-gap), (100cqw - 2 * var(--card-gutter)) / var(--photo-ratio));
+    --title-at: .08; /* the title's top, as a share of the card's height: over the sky, above the people */
+    --fill-bleed: 60px; /* the blurred copy overhangs the window, so its blur has no light edges */
+    container-type: size;
+  }
+  @media (min-width: 640px) { .hero.hero--scene .media--photo { --card-gap: 72px; } }
+  .hero.hero--scene .media--photo-fit { --card-h: calc(100cqh - 2 * var(--card-gap)); }
+
+  .hero.hero--scene .media-photo-fill {
+    display: block; position: absolute; top: calc(-1 * var(--fill-bleed)); left: calc(-1 * var(--fill-bleed));
+    width: calc(100% + 2 * var(--fill-bleed)); height: calc(100% + 2 * var(--fill-bleed)); max-width: none;
+    object-fit: cover; filter: blur(28px) brightness(.42) saturate(1.1);
+  }
+  .hero.hero--scene .media-photo-card {
+    margin: auto; width: calc(var(--card-h) * var(--photo-ratio)); height: var(--card-h);
+    border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  }
+  /* A stronger shade from the top of the card than .media-shade gives: the white title stands on the light sky. */
+  .hero.hero--scene .media-photo-card::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--media-bg) 55%, transparent) 0%,
+      color-mix(in srgb, var(--media-bg) 30%, transparent) 30%, transparent 48%);
+  }
+  .hero.hero--scene .media--photo-fit .media-photo-card {
+    width: calc(100% - 2 * var(--card-gutter)); border-radius: 0; box-shadow: none;
+  }
+  .hero.hero--scene .media--photo-fit .media-photo-card img { object-fit: contain; }
+
+  /* The title at the card's top (not centred in the window), never under the header (the pinned .media-in's 110px). */
+  .hero.hero--scene .media--photo .media-in {
+    padding-top: max(110px, (100cqh - var(--card-h)) / 2 + var(--card-h) * var(--title-at));
+  }
+  .hero.hero--scene .media--photo .media-title { margin: 0 auto auto; }
 }

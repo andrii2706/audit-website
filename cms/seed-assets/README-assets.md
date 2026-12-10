@@ -41,6 +41,8 @@ Files the CMS puts into its media library by itself (see `src/seed/updates.ts`).
   in `src/seed/updates.ts`): ONUR Group pictures, with their permission (agro, production, road works, a
   construction site, a quarry, a solar park).
 
+  `health.jpg` (Pexels 10827916, doctors in white coats in a hospital corridor) and `securities.jpg` (Pexels 11798250,
+  stock-exchange charts) — free Pexels licence, added 10.12.2026 by `2026-12-10-industry-photos-rest`.
 - `clients/*` — client logos from the client's old site (bp-audit.com.ua/images/…, file names as in
   `legacy.clients[].sourceUrl`), white margins trimmed (07.12.2026). Update `2026-12-07-client-logos`.
 
