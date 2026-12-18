@@ -37,6 +37,9 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: styled-components
         update-types: [version-update:semver-major]
+      # Strapi pins typescript 5.9.3 itself (@strapi/typescript-utils); TypeScript 7 is the native rewrite (#22).
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /web
@@ -59,6 +62,13 @@ updates:
       - dependency-name: react
         update-types: [version-update:semver-major]
       - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+      # typescript-eslint (inside eslint-config-next) accepts only typescript < 6.1: npm ci fails with 7 (#25).
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # jsdom 31 needs Node >= 22.22.2 and web/.npmrc has engine-strict: it would stop npm ci on every machine
+      # (the server included) below that, for a test-only library (#24). Revisit when the minimum Node goes up.
+      - dependency-name: jsdom
         update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
