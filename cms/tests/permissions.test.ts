@@ -20,6 +20,7 @@ describe('website token permissions', () => {
     expect(WEB_TOKEN_PERMISSIONS).toContain('api::lead.lead.create');
     expect(WEB_TOKEN_PERMISSIONS).toContain('api::service.service.find');
     expect(WEB_TOKEN_PERMISSIONS).toContain('api::global.global.find');
+    expect(WEB_TOKEN_PERMISSIONS).toContain('api::privacy-page.privacy-page.find');
     expect(WEB_TOKEN_PERMISSIONS.filter((p) => p.startsWith('api::lead.'))).toEqual(['api::lead.lead.create']);
     expect(WEB_TOKEN_PERMISSIONS.every((p) => /\.(find|findOne|create)$/.test(p))).toBe(true);
   });

@@ -15,6 +15,7 @@ const SITE_UIDS = new Set([
   'api::news-item.news-item',
   'api::about-page.about-page',
   'api::career-page.career-page',
+  'api::privacy-page.privacy-page',
   'api::vacancy.vacancy',
   'api::transparency-report.transparency-report',
   'api::client-logo.client-logo',

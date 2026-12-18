@@ -4,9 +4,11 @@ import type { Dictionary } from '@/i18n/get-dictionary';
 import { t } from '@/i18n/format';
 import type { Category, Global } from '@/lib/strapi';
 import { Phones, UpRight } from './parts';
+import './site-footer.css';
 
 /** Dark footer: a big call to action, contacts, service categories, company pages, office and hours, legal line. */
-export default function SiteFooter({ locale, dict, global: g, categories, ctaTitle }: { locale: Locale; dict: Dictionary; global: Global | null; categories: Category[]; ctaTitle?: string | null }) {
+/** `privacyHref`: the privacy policy, linked next to the copyright once the CMS has its text (null = no link). */
+export default function SiteFooter({ locale, dict, global: g, categories, ctaTitle, privacyHref }: { locale: Locale; dict: Dictionary; global: Global | null; categories: Category[]; ctaTitle?: string | null; privacyHref?: string | null }) {
   const f = dict.footer;
   const company = [
     { href: `/${locale}/about`, label: dict.nav.about },
@@ -58,7 +60,10 @@ export default function SiteFooter({ locale, dict, global: g, categories, ctaTit
             {g?.workingHours && (<><span className="dim c-mt-s">{f.hours}</span><p>{g.workingHours}</p></>)}
           </div>
         </div>
-        <p className="dim fine">{legal.join(' · ')}</p>
+        <p className="dim fine">
+          {legal.join(' · ')}
+          {privacyHref && <> · <Link className="cursor-pointer" href={privacyHref}>{f.privacy}</Link></>}
+        </p>
       </div>
     </footer>
   );

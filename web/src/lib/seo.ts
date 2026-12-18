@@ -37,11 +37,15 @@ export const SITE_URL = (process.env.SITE_URL || 'http://localhost:3000').replac
 /** Absolute URL of a page in a given locale. `path` starts with "/" or is "" for the home page. */
 export const pageUrl = (locale: Locale, path = '') => `${SITE_URL}/${locale}${path}`;
 
-/** hreflang map for one logical page across all locales (+ x-default → Ukrainian). */
-export function languageAlternates(path = '') {
+/**
+ * hreflang map for one logical page across its locales (all by default; fewer for a page that exists only in some,
+ * e.g. the privacy policy) + x-default → Ukrainian, or the first locale the page has.
+ */
+export function languageAlternates(path = '', available: readonly Locale[] = locales) {
   const map: Record<string, string> = {};
-  for (const l of locales) map[l] = pageUrl(l, path);
-  map['x-default'] = pageUrl(defaultLocale, path);
+  for (const l of available) map[l] = pageUrl(l, path);
+  const fallback = available.includes(defaultLocale) ? defaultLocale : available[0];
+  if (fallback) map['x-default'] = pageUrl(fallback, path);
   return map;
 }
 
@@ -57,6 +61,8 @@ type MetaInput = {
   modifiedTime?: string;
   /** Use the title as-is (never add the "— Site name" suffix). */
   absoluteTitle?: boolean;
+  /** Languages the page exists in, for hreflang (default: all). */
+  locales?: readonly Locale[];
 };
 
 /** Full metadata for a page: title, description, canonical, hreflang, Open Graph and Twitter. */
@@ -68,14 +74,14 @@ export function buildMetadata(m: MetaInput): Metadata {
     // Always absolute: the "— Brand" suffix is added by seoTitle() only when it fits.
     title: { absolute: title },
     description,
-    alternates: { canonical: url, languages: languageAlternates(m.path) },
+    alternates: { canonical: url, languages: languageAlternates(m.path, m.locales) },
     openGraph: {
       type: m.type ?? 'website',
       url,
       title,
       description,
       locale: ogLocale[m.locale],
-      alternateLocale: locales.filter((l) => l !== m.locale).map((l) => ogLocale[l]),
+      alternateLocale: (m.locales ?? locales).filter((l) => l !== m.locale).map((l) => ogLocale[l]),
       // Fall back to the locale's branded preview (app/[locale]/opengraph-image.tsx).
       images: [{ url: m.image || `/${m.locale}/opengraph-image`, width: 1200, height: 630 }],
       ...(m.publishedTime ? { publishedTime: m.publishedTime } : {}),

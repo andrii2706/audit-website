@@ -379,6 +379,11 @@ export const getDocumentImages = async (locale: Locale) =>
 export const getCareerPage = (locale: Locale) =>
   strapi<CareerPage>('career-page', { locale, 'populate[faqs]': true, 'populate[seo]': true });
 
+/** Privacy policy (single type «Політика конфіденційності»); null until an editor creates it. */
+export type PrivacyPage = { title?: string | null; content?: Blocks; seo?: Seo };
+
+export const getPrivacyPage = (locale: Locale) => strapi<PrivacyPage>('privacy-page', { locale, 'populate[seo]': true });
+
 export const getVacancies = async (locale: Locale) =>
   (await strapi<Vacancy[]>('vacancies', { locale, sort: 'order:asc', 'pagination[pageSize]': 50 })) ?? [];
 

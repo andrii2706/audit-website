@@ -8,6 +8,7 @@ import type { Locale } from '@/i18n/config';
 import { t } from '@/i18n/format';
 import type { Dictionary } from '@/i18n/get-dictionary';
 import { cx } from '@/lib/format';
+import ConsentNote from './ConsentNote';
 import './concept-form.css';
 
 type Props = {
@@ -291,7 +292,7 @@ export default function ConceptForm({ locale, dict, variant = 'compact', service
           {pending ? <><Spinner /> {dict.sending}</> : <>{submitLabel ?? (estimate ? dict.submit : dict.submitCompact)} <UpRight /></>}
         </button>
       </div>
-      <p className={cx('form-note', later)}>{dict.consent}</p>
+      <ConsentNote dict={dict} className={later} />
     </form>
   );
 }
