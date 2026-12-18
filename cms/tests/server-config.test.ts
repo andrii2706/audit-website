@@ -7,7 +7,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 /** Guards for the server configuration that setup.sh installs (scripts/server) and the repo's update automation. */
 const ROOT = join(__dirname, '..', '..');
 const SERVER = join(ROOT, 'scripts', 'server');
-const readRepo = (p: string) => readFileSync(join(ROOT, p), 'utf8');
+// LF line endings, as in CI: on Windows git may check text files out with CRLF, which the multi-line matches below miss.
+const readRepo = (p: string) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const read = (p: string) => readFileSync(join(SERVER, p), 'utf8');
 const site = read('nginx/site.conf.template');
 const wwwRedirect = read('nginx/www-redirect.conf.template');

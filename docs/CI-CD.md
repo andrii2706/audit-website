@@ -246,11 +246,13 @@ Or: Actions → *CI / Deploy* → *Run workflow* on an older commit / tag.
 | Directory | PRs |
 | --- | --- |
 | `/cms` | one PR for all minor/patch updates (`cms-minor-patch`), a separate one for the `@strapi/*` packages (`strapi`, they move together) |
-| `/web` | one PR for all minor/patch updates (`web-minor-patch`) |
+| `/web` | one PR for all minor/patch updates (`web-minor-patch`), a separate one for the test tooling (`test-tooling`: `vitest`, `@vitest/*`, `vite`, `@vitejs/*`, majors included — they only install in step) |
 | GitHub Actions | one PR for all action updates |
 
 Majors of `@strapi/*`, `next`, `react` and `react-dom` are ignored: those upgrades are done by hand (migration guides,
-Strapi's own advisories — see [SECURITY.md](SECURITY.md)). Other majors come as single PRs.
+Strapi's own advisories — see [SECURITY.md](SECURITY.md)). In `/cms` also the majors of what Strapi's admin pins as
+peer dependencies (`react-router-dom` 6, `styled-components` 6, `@types/react(-dom)` 18): they can't install (PR #14,
+`react-router-dom` 7, failed at `npm ci`). Other majors come as single PRs.
 
 Dependabot PRs go through the same **check** and **e2e** jobs as any PR (`deploy.yml`; they need no secrets) and are
 **merged by hand** — never auto-merged. Before merging a `strapi` PR, compare `npm audit --omit=dev` with the list in

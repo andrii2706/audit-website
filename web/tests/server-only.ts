@@ -1,2 +1,2 @@
-// Stand-in for the 'server-only' guard package in tests (vitest.config.ts alias).
+// Stand-in for the 'server-only' guard package in tests (vitest.config.mts alias).
 export {};
