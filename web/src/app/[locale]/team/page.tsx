@@ -29,7 +29,7 @@ export default async function TeamPage({ params }: Props) {
       <section className="section section-tight">
         <div className="wrap">
           <ul className="team team-page">
-            {team.map((m, i) => <PersonCard key={m.documentId} m={m} i={i} full labels={{ qualification: dict.pages.teamQualification }} />)}
+            {team.map((m, i) => <PersonCard key={m.documentId} m={m} i={i} full labels={{ qualification: dict.pages.teamQualification, registry: dict.pages.teamRegistry }} />)}
           </ul>
           <HighlightTarget />
         </div>

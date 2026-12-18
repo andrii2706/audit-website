@@ -380,11 +380,9 @@ export async function seedIfEmpty(strapi: Core.Strapi) {
 
     for (let k = 0; k < structure.teamCount; k++) {
       const m = t.team[k];
-      const reg = legacy.teamRegistry[k];
       const d = await put('api::team-member.team-member', ids.team[k], {
         ...m,
-        // Auditor register numbers and the lawyer's certificate come from the old site.
-        credential: reg ? [m.credential, L.registryLabel(reg)].filter(Boolean).join(' · ') : m.credential,
+        auditorRegistryNumber: legacy.teamRegistry[k] ?? undefined,
         order: structure.teamOrder[k],
       });
       if (first) ids.team[k] = d.documentId;

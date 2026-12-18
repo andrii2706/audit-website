@@ -281,7 +281,6 @@ Request out business consultancy service and enjoy the benefits of our cooperati
     r2019c: 'Transparency report for 2019 (corrected)',
     r2019: 'Transparency report for 2019',
   },
-  registryLabel: (n) => `Auditor register No ${n}`,
   kovalBio: 'Сertificate of legal practice No 000148, December, 23th, 2014.',
   homeReason: { title: 'We can collaborate in English', text: 'We fully understand Ukrainian and international law and guarantee the preservation of commercial secrets.' },
   introExtra: md(`

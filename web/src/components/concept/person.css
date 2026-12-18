@@ -10,7 +10,7 @@
   .team .person-link:hover .person-go { color: var(--ink); translate: 4px 0; }
   /*
    * Every card of a list the same size (client 08.12.2026): all rows as tall as the tallest card; the body fills the
-   * card and the experience line sits at its bottom, so a card without credentials or experience keeps its place.
+   * card and the register-number line sits at its bottom, so a card without credentials or a number keeps its place.
    */
   .team { grid-auto-rows: 1fr; }
   .team .person-body { flex: 1; }

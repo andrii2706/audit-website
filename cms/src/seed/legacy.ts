@@ -95,8 +95,11 @@ export const reports: { key: string; year: number; isCorrection: boolean; docTyp
   { key: 'r2019', year: 2019, isCorrection: false, docType: 'report', file: 'zvit-pro-prozorist-2019.pdf' },
 ];
 
-/** Auditor register numbers from «Ключові співробітники», by team order (structure.teamCount). */
-export const teamRegistry: (string | null)[] = ['102031', '102032', null, '102128', '101761', null, null];
+/**
+ * Auditor register numbers, by team order (structure.teamCount): the old site's «Ключові співробітники», completed by
+ * the client on 18.12.2026 (Мирончук, Устінова). Коваль is a lawyer, not an auditor: none. Shown as «Реєстровий номер».
+ */
+export const teamRegistry: (string | null)[] = ['102031', '102032', null, '102128', '101761', '102914', '102907'];
 
 type Item = { title: string; text: string };
 export type LegacyContent = {
@@ -107,7 +110,6 @@ export type LegacyContent = {
   clientsTitle: string;
   documents: Record<string, string>;
   reports: Record<string, string>;
-  registryLabel: (n: string) => string;
   kovalBio: string;
   homeReason: Item;
   /** «Про компанію» and «Ми готові допомогти» blocks of the old home page, appended to the About page intro. */

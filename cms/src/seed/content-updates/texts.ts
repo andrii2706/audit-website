@@ -140,7 +140,7 @@ export async function briefComplete(strapi: Strapi): Promise<string[]> {
 }
 
 /**
- * Client, 27.11.2026: no biographies on the site for anyone (the cards keep name, role, credentials, experience).
+ * Client, 27.11.2026: no biographies on the site for anyone (the cards keep name, role, credentials and, until 18.12.2026, experience).
  * Since 08.12.2026 the «Біографія» field is gone from the schema altogether, so on a database that hasn't run this
  * yet it finds nothing to clear.
  */
