@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import middlewares from '../config/middlewares';
 import admin from '../config/admin';
+import plugins from '../config/plugins';
+import server from '../config/server';
 
 /** Minimal stand-in for Strapi's `env` helper. */
 const makeEnv = (vars: Record<string, string>) => {
@@ -27,6 +29,26 @@ describe('CMS middlewares', () => {
   });
   it('limits request bodies', () => {
     expect(find(prod, 'strapi::body').config).toMatchObject({ jsonLimit: '1mb', formidable: { maxFileSize: 50 * 1024 * 1024 } });
+  });
+});
+
+describe('server config', () => {
+  it('never switches Strapi\'s MCP endpoint on (nginx also closes /mcp)', () => {
+    const cfg = server({ env: makeEnv({ APP_KEYS: 'a,b', PUBLIC_URL: 'https://cms.bp-audit.com.ua' }) } as any) as any;
+    expect(cfg.mcp?.enabled).not.toBe(true);
+  });
+});
+
+describe('upload plugin', () => {
+  const upload = (plugins({ env: makeEnv({}) } as any) as any).upload.config;
+  const body = find(middlewares({ env: makeEnv({}) } as any) as any[], 'strapi::body').config;
+
+  it('accepts files up to 50 MB, the same limit as the body parser', () => {
+    expect(upload.sizeLimit).toBe(50 * 1024 * 1024);
+    expect(upload.sizeLimit).toBe(body.formidable.maxFileSize);
+  });
+  it('refuses SVG and Windows executables', () => {
+    expect(upload.security.deniedTypes).toEqual(expect.arrayContaining(['image/svg+xml', 'application/x-msdownload']));
   });
 });
 

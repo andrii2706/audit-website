@@ -21,6 +21,7 @@ const SITE_READ: Record<string, string[]> = {
   'api::news-item.news-item': ['find', 'findOne'],
   'api::about-page.about-page': ['find'],
   'api::career-page.career-page': ['find'],
+  'api::privacy-page.privacy-page': ['find'],
   'api::vacancy.vacancy': ['find', 'findOne'],
   'api::transparency-report.transparency-report': ['find', 'findOne'],
   'api::client-logo.client-logo': ['find', 'findOne'],

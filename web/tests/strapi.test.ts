@@ -82,6 +82,7 @@ describe('page queries', () => {
     ['about', () => S.getAboutPage('uk'), 'about-page?'],
     ['documents', () => S.getDocumentImages('uk'), 'document-images?'],
     ['career', () => S.getCareerPage('en'), 'career-page?locale=en'],
+    ['privacy', () => S.getPrivacyPage('en'), 'privacy-page?locale=en'],
     ['vacancies', () => S.getVacancies('uk'), 'vacancies?'],
     ['reports', () => S.getTransparencyReports('uk'), 'transparency-reports?'],
     ['featured', () => S.getFeaturedServices('uk'), 'filters%5BhomeFeatured%5D%5B%24eq%5D=true'],

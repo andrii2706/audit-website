@@ -40,10 +40,10 @@ describe('nginx', () => {
   it('hides its version and answers floods with 429', () => {
     expect(http).toMatch(/^server_tokens off;/m);
     expect(http).toMatch(/^limit_req_status 429;/m);
-    for (const zone of ['bp_admin_login', 'bp_site_get', 'bp_site_post']) expect(http).toContain(`zone=${zone}:`);
+    for (const zone of ['bp_admin_login', 'bp_site_get', 'bp_site_post', 'bp_document']) expect(http).toContain(`zone=${zone}:`);
   });
   it('closes the CMS content API, the revalidation hook and dotfiles to the internet', () => {
-    expect(block('location /api/')).toContain('return 403');
+    expect(block('location /api/ {')).toContain('return 403');
     expect(block('location = /api/revalidate')).toContain('deny all');
     expect(site.match(/location ~ \/\\\.\(\?!well-known\/\) \{ deny all; \}/g)).toHaveLength(2);
   });
@@ -61,6 +61,22 @@ describe('nginx', () => {
   });
   it('passes the real visitor IP to the apps (rate limits and bot blocking rely on it)', () => {
     expect(block('  location / {\n{{STAGING_AUTH}}')).toContain('proxy_set_header X-Real-IP $remote_addr;');
+  });
+  it('closes Strapi\'s MCP endpoint even if it is switched on', () => {
+    expect(site).toContain('location = /mcp { return 403; }');
+  });
+  it('limits the watermarked scans more tightly than pages (2/s, burst 20)', () => {
+    expect(http).toContain('limit_req_zone $binary_remote_addr zone=bp_document:10m rate=2r/s;');
+    expect(block('location /api/document/ {')).toContain('limit_req zone=bp_document burst=20 nodelay;');
+    expect(block('location /api/document/ {')).toContain('proxy_set_header X-Real-IP $remote_addr;');
+  });
+  it('lets ADMIN_ALLOW_IPS restrict the admin and its login, and never uses basic auth there', () => {
+    for (const marker of ['location = /admin/login {', 'location /admin {']) expect(block(marker), marker).toContain('{{ADMIN_ALLOW}}');
+    expect(block('location /admin {')).not.toContain('auth_basic');
+  });
+  it('marks every staging response noindex, uploads included (their own add_header stops inheritance)', () => {
+    expect(site.match(/^\{\{STAGING_NOINDEX\}\}$/gm)).toHaveLength(3);
+    expect(block('location /uploads/')).toContain('{{STAGING_NOINDEX}}');
   });
   it('puts every staging location behind the password', () => {
     expect(setup).toContain('s|{{STAGING_AUTH}}|$auth|g');
@@ -89,6 +105,24 @@ describe('setup.sh', () => {
     expect(setup).toContain(`if [ "$FORCE_NGINX" != 1 ] && [ -f "$1" ] && grep -q 'ssl_certificate' "$1"; then`);
     expect(setup).toContain('install_site /etc/nginx/sites-available/bp-audit write_prod_site');
     expect(setup).toContain('install_site /etc/nginx/sites-available/bp-audit-staging write_staging_site');
+  });
+  it('adds the noindex header to staging only', () => {
+    const render = setup.slice(setup.indexOf('render_site() {'), setup.indexOf('\n}', setup.indexOf('render_site() {')));
+    expect(render).toMatch(/if \[ "\$6" = yes \]; then[\s\S]*noindex='  add_header X-Robots-Tag "noindex, nofollow" always;'[\s\S]*\n  fi/);
+    expect(setup).toContain('render_site "$1" "$PROD_SITE" "cms.$DOMAIN" 3000 1337 no');
+    expect(setup).toContain('render_site "$1" "$STG_SITE" "cms-staging.$DOMAIN" 3001 1338 yes');
+  });
+  it('accepts only IP addresses / CIDRs in ADMIN_ALLOW_IPS and closes the rest with deny all', () => {
+    expect(setup).toContain('ADMIN_ALLOW_IPS="${ADMIN_ALLOW_IPS:-}"');
+    expect(setup).toContain('[[ "$ip" =~ ^[0-9A-Fa-f.:]+(/[0-9]{1,3})?$ ]] || fail');
+    expect(setup).toContain('printf \'%s\' "${out}    deny all;"');
+  });
+  it('switches the Strapi and Next.js telemetry off in new env files', () => {
+    expect(setup).toMatch(/DATABASE_FILENAME=\.tmp\/data\.db\nSTRAPI_TELEMETRY_DISABLED=true\nEOF/);
+    expect(setup).toMatch(/LEAD_CONFIRMATION=true\nNEXT_TELEMETRY_DISABLED=1\nEOF/);
+    expect(readRepo('cms/.env.example')).toMatch(/^STRAPI_TELEMETRY_DISABLED=true$/m);
+    expect(readRepo('scripts/setup.mjs')).toContain("STRAPI_TELEMETRY_DISABLED: 'true'");
+    expect(readRepo('scripts/setup.mjs')).toContain("NEXT_TELEMETRY_DISABLED: '1'");
   });
   it('makes the backup folder private to deploy', () => {
     expect(setup).toContain('install -d -m 700 -o deploy -g deploy /srv/backups');
@@ -119,6 +153,33 @@ describe.skipIf(NO_POSIX_SHELL)('setup.sh RENDER_ONLY (bash)', () => {
       'server_name www.example.test;\n\n  location / { return 301 https://example.test$request_uri; }',
     );
     expect(readFileSync(join(dir, 'bp-audit-staging.conf'), 'utf8')).not.toContain('www.');
+  });
+  it('sends X-Robots-Tag noindex from staging only', () => {
+    const dir = tempDir();
+    render(dir);
+    const noindex = 'add_header X-Robots-Tag "noindex, nofollow" always;';
+    expect(readFileSync(join(dir, 'bp-audit-staging.conf'), 'utf8').split(noindex)).toHaveLength(4);
+    expect(readFileSync(join(dir, 'bp-audit.conf'), 'utf8')).not.toContain('X-Robots-Tag');
+  });
+  it('leaves the admin open without ADMIN_ALLOW_IPS and restricts it with the variable', () => {
+    const open = tempDir();
+    render(open);
+    expect(readFileSync(join(open, 'bp-audit.conf'), 'utf8')).not.toMatch(/allow \d|deny all;\n\s+(limit_req|proxy_pass)/);
+    const closed = tempDir();
+    const result = runScript('setup.sh', { RENDER_ONLY: closed, DOMAIN: 'example.test', ADMIN_ALLOW_IPS: '203.0.113.7,2001:db8::/32' });
+    expect(result.status, result.stderr).toBe(0);
+    const conf = readFileSync(join(closed, 'bp-audit.conf'), 'utf8');
+    expect(conf.split('    allow 203.0.113.7;\n    allow 2001:db8::/32;\n    deny all;\n')).toHaveLength(3);
+  });
+  it('refuses an ADMIN_ALLOW_IPS value that is not an address', () => {
+    const result = runScript('setup.sh', { RENDER_ONLY: tempDir(), DOMAIN: 'example.test', ADMIN_ALLOW_IPS: '1.2.3.4;deny' });
+    expect(result.status).not.toBe(0);
+  });
+  it('writes the telemetry switches into new env files', () => {
+    const dir = tempDir();
+    render(dir);
+    expect(readFileSync(join(dir, 'prod', 'cms.env'), 'utf8')).toContain('STRAPI_TELEMETRY_DISABLED=true\n');
+    expect(readFileSync(join(dir, 'prod', 'web.env.local'), 'utf8')).toContain('NEXT_TELEMETRY_DISABLED=1\n');
   });
   it('keeps a site file with TLS blocks', () => {
     const dir = tempDir();
@@ -208,6 +269,28 @@ describe.skipIf(NO_POSIX_SHELL)('backup.sh (bash)', () => {
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('Off-server copy FAILED');
     expect(existsSync(join(backups, `uploads-${STAMP}.tgz`))).toBe(true);
+  });
+});
+
+describe('deploy workflow', () => {
+  const deploy = readRepo('.github/workflows/deploy.yml');
+  const step = deploy.slice(deploy.indexOf('- name: Public check (website + CMS over HTTPS)'));
+
+  it('checks the public website and CMS after the server health-check', () => {
+    expect(deploy.indexOf('- name: Public check')).toBeGreaterThan(deploy.indexOf('- name: Build, switch, health-check'));
+    expect(step).toContain('SITE_URL: ${{ vars.SITE_URL }}');
+    expect(step).toContain('CMS_URL: ${{ vars.CMS_URL }}');
+    expect(step).toContain('"${SITE_URL%/}/uk"');
+    expect(step).toContain('"${CMS_URL%/}/_health"');
+  });
+  it('requires HSTS in production, accepts staging\'s basic auth and skips an empty CMS_URL', () => {
+    expect(step).toContain('if [ "$DEPLOY_ENV" = production ]; then site_ok="200"; hsts="Strict-Transport-Security"; else site_ok="200 401"; hsts=""; fi');
+    expect(step).toContain('::notice::CMS_URL is not set');
+  });
+  it('retries about 10 × 3 s and reports failures as ::error::', () => {
+    expect(step).toContain('for _ in $(seq 1 10); do');
+    expect(step).toContain('sleep 3');
+    expect(step).toContain('echo "::error::$name: $url answered');
   });
 });
 

@@ -278,3 +278,42 @@ jobs:
         run: |
           # shellcheck disable=SC2029 # values are meant to expand here, on the runner
           ssh deploy-target "APP_NAME='$APP_NAME' CMS_PORT='$CMS_PORT' WEB_PORT='$WEB_PORT' bash '$REL/scripts/server-deploy.sh' '$REL'"
+
+      # The health-check above talks to 127.0.0.1 only; this one goes through DNS, nginx and the certificate, so a broken
+      # nginx site or an expired certificate fails the deploy too. Staging's website is behind basic auth (401 = up).
+      - name: Public check (website + CMS over HTTPS)
+        if: steps.cfg.outputs.skip != 'true'
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CMS_URL: ${{ vars.CMS_URL }}
+        run: |
+          # check <name> <url> <accepted statuses, space-separated> <required response header or empty>
+          check() {
+            local name="$1" url="$2" accept="$3" header="$4" headers="" status=""
+            for _ in $(seq 1 10); do
+              headers="$(curl -sS -o /dev/null -D - --max-time 10 "$url" 2>&1 || true)"
+              status="$(printf '%s\n' "$headers" | awk 'toupper($1) ~ /^HTTP\// { code = $2 } END { print code }')"
+              if [[ " $accept " == *" $status "* ]] && { [ -z "$header" ] || printf '%s\n' "$headers" | grep -qi "^$header:"; }; then
+                echo "✔ $name: $url → $status"
+                return 0
+              fi
+              sleep 3
+            done
+            echo "::error::$name: $url answered '${status:-no response}' (expected: $accept${header:+, with a $header header})"
+            printf '%s\n' "$headers"
+            return 1
+          }
+
+          failed=0
+          if [ "$DEPLOY_ENV" = production ]; then site_ok="200"; hsts="Strict-Transport-Security"; else site_ok="200 401"; hsts=""; fi
+          if [ -n "$SITE_URL" ]; then
+            check website "${SITE_URL%/}/uk" "$site_ok" "$hsts" || failed=1
+          else
+            echo "::warning::SITE_URL is not set for the '$DEPLOY_ENV' environment — public website check skipped"
+          fi
+          if [ -n "$CMS_URL" ]; then
+            check CMS "${CMS_URL%/}/_health" "200 204" "" || failed=1
+          else
+            echo "::notice::CMS_URL is not set for the '$DEPLOY_ENV' environment — public CMS check skipped (docs/CI-CD.md)"
+          fi
+          exit $failed

@@ -6,6 +6,7 @@ import '../globals.css';
 import '../concept.css';
 import SiteFooter from '@/components/concept/SiteFooter';
 import SiteHeader from '@/components/concept/SiteHeader';
+import { PrivacyHrefProvider } from '@/components/concept/PrivacyLink';
 import ScrollToTop from '@/components/ScrollToTop';
 import ContentProtection from '@/components/ContentProtection';
 import { protectionTokens, resolveProtection } from '@/lib/protection';
@@ -14,6 +15,7 @@ import JsonLd from '@/components/JsonLd';
 import { isLocale, locales, type Locale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/get-dictionary';
 import { buildMetadata, organizationLd, SITE_URL, websiteLd } from '@/lib/seo';
+import { privacyHref } from '@/lib/privacy';
 import { getCategories, getGlobal, getHomepage } from '@/lib/strapi';
 import { ThemeBoot } from '@/components/concept/ThemeToggle';
 
@@ -69,7 +71,9 @@ export default async function LocaleLayout({ children, params }: Props) {
   const { locale: raw } = await params;
   if (!isLocale(raw)) notFound();
   const locale: Locale = raw;
-  const [dict, global, categories, home] = await Promise.all([getDictionary(locale), getGlobal(locale), getCategories(locale), getHomepage(locale)]);
+  const [dict, global, categories, home, privacy] = await Promise.all([
+    getDictionary(locale), getGlobal(locale), getCategories(locale), getHomepage(locale), privacyHref(locale),
+  ]);
 
   const protection = resolveProtection(global);
   return (
@@ -94,8 +98,10 @@ export default async function LocaleLayout({ children, params }: Props) {
           {dict.nav.skip}
         </a>
         <SiteHeader locale={locale} dict={dict} global={global} />
-        <main id="main" tabIndex={-1} className="outline-none">{children}</main>
-        <SiteFooter locale={locale} dict={dict} global={global} categories={categories} ctaTitle={home?.ctaTitle} />
+        <main id="main" tabIndex={-1} className="outline-none">
+          <PrivacyHrefProvider href={privacy}>{children}</PrivacyHrefProvider>
+        </main>
+        <SiteFooter locale={locale} dict={dict} global={global} categories={categories} ctaTitle={home?.ctaTitle} privacyHref={privacy} />
         <ScrollToTop label={dict.common.toTop} />
         {protection.enabled && (
           <ContentProtection copy={protection.blockCopy} menu={protection.blockContextMenu} images={protection.blockImageSaving} keys={protection.blockShortcuts} contacts={protection.allowContactCopy} sourceLabel={dict.common.copySource} />

@@ -111,6 +111,8 @@
     "submitCompact": "Send request",
     "sending": "Sending…",
     "consent": "By submitting, you agree to the processing of personal data",
+    "consentLinked": "By submitting, you agree to {link}",
+    "consentLink": "the processing of personal data",
     "successTitle": "Thank you, we have your request!",
     "successText": "An auditor will contact you during business hours via {channel}.",
     "call": "Phone call",
@@ -224,7 +226,8 @@
     "phones": "Phones",
     "hours": "Working hours",
     "map": "Open in Google Maps",
-    "rights": "All rights reserved."
+    "rights": "All rights reserved.",
+    "privacy": "Privacy policy"
   },
   "notFound": {
     "title": "This page doesn't exist",

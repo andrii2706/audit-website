@@ -110,3 +110,20 @@ Delete `web/.next` and rebuild.
 ## `Argument of type '"api::…"' is not assignable to parameter of type 'ContentType'`
 
 `cms/types/generated` was written by an older version of the project (for example after unzipping a new version over the old folder), so it doesn't know the new content types. TypeScript fails before Strapi gets to regenerate it. `npm run dev` now deletes an outdated `types/generated` automatically; on an older copy delete the folder by hand (`Remove-Item -Recurse -Force cms\types\generated` in PowerShell) and start again.
+
+## Can't log in to the Strapi admin / «Forgot password» sends nothing
+
+Strapi has no e-mail provider configured, so the admin can't send reset links. A wrong password is answered with
+`400`; after 5 wrong tries in 5 minutes the login answers `429` — wait 5 minutes. Reset the password with the CLI; it
+asks for the new one (at least 8 characters with an upper-case letter, a lower-case letter and a number). Don't put it
+on the command line or into a file.
+
+```bash
+# Server (as root), production; staging: /srv/audit-staging/current/cms
+cd /srv/audit/current/cms && sudo -u deploy -H npx strapi admin:reset-user-password --email <admin e-mail>
+
+# Local (cms/ folder)
+npx strapi admin:reset-user-password --email <admin e-mail>
+```
+
+More: [HOSTING-UAHOSTING.md → Admin password reset](HOSTING-UAHOSTING.md#admin-password-reset-no-e-mail).

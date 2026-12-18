@@ -38,10 +38,12 @@ create('cms/.env', 'cms/.env.example', {
   ENCRYPTION_KEY: rand(),
   REVALIDATE_SECRET: revalidate,
   DATABASE_FILENAME: '.tmp/data.db',
+  STRAPI_TELEMETRY_DISABLED: 'true',
 });
 create('web/.env.local', 'web/.env.example', {
   REVALIDATE_SECRET: revalidate,
   SITE_URL: 'http://localhost:3000',
+  NEXT_TELEMETRY_DISABLED: '1',
 });
 
 if (existsSync(join(root, 'cms/.env')) && existsSync(join(root, 'web/.env.local'))) {
