@@ -33,10 +33,12 @@ describe('<ConceptForm>', () => {
     expect(trap.tabIndex).toBe(-1);
     expect(trap.closest('[aria-hidden="true"]')).not.toBeNull();
   });
-  it('stamps the start time for the minimum-fill-time check', () => {
+  it('stamps the start time for the minimum-fill-time check and keeps it while the form re-renders', () => {
     renderForm();
-    const started = Number(document.querySelector<HTMLInputElement>('input[name="startedAt"]')!.value);
-    expect(Math.abs(Date.now() - started)).toBeLessThan(5000);
+    const started = () => Number(document.querySelector<HTMLInputElement>('input[name="startedAt"]')!.value);
+    expect(Math.abs(Date.now() - started())).toBeLessThan(5000);
+    fireEvent.click(screen.getByRole('button', { name: 'Viber' }));
+    expect(Math.abs(Date.now() - started())).toBeLessThan(5000);
   });
   it('sends the chosen service, who is asking, the short question and the channel with the fields', async () => {
     renderForm();
@@ -62,6 +64,22 @@ describe('<ConceptForm>', () => {
     expect(screen.getByText(dict.errName)).toBeTruthy();
     expect(screen.getByText(dict.errContact)).toBeTruthy();
     expect(document.querySelector('input[name="name"]')!.getAttribute('aria-invalid')).toBe('true');
+  });
+  // Staging bug 18.12.2026: React 19 resets a <form action> after every answer, so a refused request cleared the form.
+  it.each<[string, LeadState]>([
+    ['a field error', { ok: false, fieldErrors: { phone: 'errPhone' } }],
+    ['a server error', { ok: false, error: true }],
+    ['the rate limit', { ok: false, rateLimited: true }],
+  ])('keeps everything typed when the request is refused (%s)', async (_, answer) => {
+    submitLead.mockResolvedValue(answer);
+    renderForm();
+    const typed = { name: 'Олена', phone: '12', email: 'o@example.com', comment: 'Аудит за 2026 рік' };
+    const field = (n: string) => document.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${n}"]:not([type="hidden"])`)!;
+    for (const [n, v] of Object.entries(typed)) fireEvent.change(field(n), { target: { value: v } });
+    const started = document.querySelector<HTMLInputElement>('input[name="startedAt"]')!.value;
+    await submit();
+    expect(Object.fromEntries(Object.keys(typed).map((n) => [n, field(n).value]))).toEqual(typed);
+    expect(document.querySelector<HTMLInputElement>('input[name="startedAt"]')!.value).toBe(started);
   });
   it('tells people when they sent too many requests', async () => {
     submitLead.mockResolvedValue({ ok: false, rateLimited: true });

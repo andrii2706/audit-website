@@ -12,6 +12,18 @@ test('the form explains what is missing instead of sending', async ({ page }) =>
   await expect(form.locator('input[name="name"]')).toHaveAttribute('aria-invalid', 'true');
 });
 
+// Staging bug 18.12.2026: a refused request used to clear the whole form (React resets a <form action>).
+test('a refused request keeps what was typed', async ({ page }) => {
+  await page.goto('/uk/contacts');
+  const form = page.locator('form').filter({ has: page.locator('input[name="name"]') }).first();
+  await form.locator('input[name="name"]').fill('Олена');
+  await form.locator('input[name="phone"]').fill('12');
+  await form.locator('button[type="submit"]').click();
+  await expect(form.getByText(f.errPhone)).toBeVisible();
+  await expect(form.locator('input[name="name"]')).toHaveValue('Олена');
+  await expect(form.locator('input[name="phone"]')).toHaveValue('12');
+});
+
 test('a filled-in lead is accepted', async ({ page, isMobile }) => {
   test.skip(isMobile, 'one real lead per run is enough');
   await page.goto('/uk/contacts');

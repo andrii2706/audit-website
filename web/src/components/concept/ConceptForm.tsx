@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState, type ReactNode } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { submitLead, type LeadState } from '@/app/actions';
 import { ChatDots, ChatRound, Mail, Phone, Telegram } from '@/components/Icons';
 import Spinner from '@/components/Spinner';
@@ -166,6 +166,17 @@ export default function ConceptForm({ locale, dict, variant = 'compact', service
     setStep((n) => Math.min(3, n + 1));
   };
 
+  // The form is sent here, not by React: React resets a <form action> after every answer, which cleared everything
+  // typed when the server refused the request (field errors, rate limit). An action started from onSubmit is not
+  // reset. `action` stays on the <form> for submits before hydration.
+  const send = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    // Enter in a field of steps 1–2 goes to the next step instead of sending.
+    if (steps && step < 3 && stepped()) { next(); return; }
+    const data = new FormData(e.currentTarget);
+    startTransition(() => action(data));
+  };
+
   const channelLabel = channels.find((c) => c.id === channel)?.label ?? 'Telegram';
 
   if (state.ok) {
@@ -194,10 +205,7 @@ export default function ConceptForm({ locale, dict, variant = 'compact', service
       aria-busy={pending}
       data-step={steps ? step : undefined}
       className={cx('form form-full', steps && 'form-steps', pending && 'is-pending', className)}
-      onSubmit={(e) => {
-        // Enter in a field of steps 1–2 goes to the next step instead of sending.
-        if (steps && step < 3 && stepped()) { e.preventDefault(); next(); }
-      }}
+      onSubmit={send}
       onInput={() => { if (local.name || local.contact) setLocal({}); }}
     >
       {title && <p className="form-h">{title}</p>}
@@ -214,8 +222,9 @@ export default function ConceptForm({ locale, dict, variant = 'compact', service
       <input type="hidden" name="channel" value={channel} />
       <input type="hidden" name="sourcePage" value={sourcePage} />
       <input type="hidden" name="locale" value={locale} />
-      {/* Filled after hydration: the server treats forms sent within a couple of seconds as bots. */}
-      <input ref={startedRef} type="hidden" name="startedAt" defaultValue="" />
+      {/* Filled after hydration: the server treats forms sent within a couple of seconds as bots. No defaultValue: on a
+          hidden input it is the value itself, so React wrote it back (empty) on every re-render and the check never ran. */}
+      <input ref={startedRef} type="hidden" name="startedAt" />
       <div aria-hidden="true" className="hp">
         <label>{dict.honeypot}<input type="text" name="company_site" tabIndex={-1} autoComplete="off" /></label>
       </div>
