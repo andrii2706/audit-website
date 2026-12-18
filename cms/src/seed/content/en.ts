@@ -182,43 +182,36 @@ const en: SiteContent = {
       name: 'Natalia Tsupryk',
       role: 'Managing Partner',
       credential: 'Certified auditor · CAP · ACCA DipIFR',
-      experience: '25+ years of experience',
     },
     {
       name: 'Volodymyr Stelmakh',
       role: 'Deputy Director for Audit Methodology',
       credential: 'With the firm since 2012',
-      experience: '20+ years of experience',
     },
     {
       name: 'Andrii Koval',
       role: 'Deputy Director for Legal Affairs and Financial Monitoring',
       credential: 'Attorney at law',
-      experience: '40+ years of experience',
     },
     {
       name: 'Liubov Shevchuk',
       role: 'Auditor',
       credential: 'Certified auditor · ACCA DipIFR',
-      experience: '30+ years of experience',
     },
     {
       name: 'Volodymyr Shyhanov',
       role: 'Auditor',
       credential: 'Certified auditor · CAP',
-      experience: '25+ years of experience',
     },
     {
       name: 'Nadiia Myronchuk',
       role: 'Auditor',
       credential: 'Certified auditor · CAP',
-      experience: '20+ years of experience',
     },
     {
       name: 'Olena Ustinova',
       role: 'Auditor',
       credential: 'Certified auditor · ACCA DipIFR',
-      experience: '20+ years of experience',
     },
   ],
 

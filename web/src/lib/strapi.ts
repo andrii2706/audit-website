@@ -71,7 +71,8 @@ export type TeamMember = {
   name: string;
   role: string;
   credential?: string | null;
-  experience?: string | null;
+  /** «Реєстровий номер» in the Register of Auditors (not localized); replaced the experience line on 18.12.2026. */
+  auditorRegistryNumber?: string | null;
   photo?: Media;
   order?: number | null;
   createdAt?: string;

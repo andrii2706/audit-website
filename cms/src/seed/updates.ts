@@ -11,6 +11,7 @@ import { clientServicePhotos, industryPhotos, servicePhotos, servicePhotosStock,
 import { clientLogos, removeClients } from './content-updates/client-logos';
 import { reportFiles } from './content-updates/report-files';
 import { teamOrder } from './content-updates/team-order';
+import { teamRegistryNumbers } from './content-updates/team-registry';
 
 /**
  * One-time content changes for databases that already have content (the seed only fills an empty one).
@@ -88,6 +89,8 @@ export const CONTENT_UPDATES: ContentUpdate[] = [
   { id: '2026-12-09-assurance-sid', run: assuranceSid },
   // 10.12.2026: photos for «Охорона здоров’я» and «Діяльність професійних учасників ринку цінних паперів» (rows without one).
   { id: '2026-12-10-industry-photos-rest', run: industryPhotos },
+  // 18.12.2026: «Реєстровий номер» instead of «Досвід» on the team cards.
+  { id: '2026-12-18-team-registry-numbers', run: teamRegistryNumbers },
 ];
 
 /** Runs every update this database hasn't had yet (after the seed, so a fresh database is marked as up to date too). */
