@@ -147,10 +147,11 @@ export const memberAnchor = (m: Pick<TeamMember, 'documentId'>) => `m-${m.docume
 
 /**
  * Team member: photo from the CMS (initials over a glyph until there is one), name, role; full cards (team page) add
- * credentials and experience and carry the member's anchor. With `href` the whole card is a link (home page → that
- * person on the team page). All cards of a list have the same size (person.css).
+ * credentials and the auditor register number («Реєстровий номер», client 18.12.2026) and carry the member's anchor.
+ * With `href` the whole card is a link (home page → that person on the team page). All cards of a list have the same
+ * size (person.css).
  */
-export function PersonCard({ m, i, full = false, href, labels }: { m: TeamMember; i: number; full?: boolean; href?: string; labels: { qualification: string } }) {
+export function PersonCard({ m, i, full = false, href, labels }: { m: TeamMember; i: number; full?: boolean; href?: string; labels: { qualification: string; registry?: string } }) {
   const photo = mediaUrl(m.photo ?? null);
   const inner = (
     <>
@@ -174,7 +175,7 @@ export function PersonCard({ m, i, full = false, href, labels }: { m: TeamMember
             {m.credential}
           </p>
         )}
-        {full && m.experience && <p className="exp">{m.experience}</p>}
+        {full && m.auditorRegistryNumber && <p className="exp">{labels.registry ? `${labels.registry}: ` : ''}{m.auditorRegistryNumber}</p>}
       </div>
     </>
   );
