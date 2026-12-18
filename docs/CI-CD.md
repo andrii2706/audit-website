@@ -252,7 +252,9 @@ Or: Actions → *CI / Deploy* → *Run workflow* on an older commit / tag.
 Majors of `@strapi/*`, `next`, `react` and `react-dom` are ignored: those upgrades are done by hand (migration guides,
 Strapi's own advisories — see [SECURITY.md](SECURITY.md)). In `/cms` also the majors of what Strapi's admin pins as
 peer dependencies (`react-router-dom` 6, `styled-components` 6, `@types/react(-dom)` 18): they can't install (PR #14,
-`react-router-dom` 7, failed at `npm ci`). Other majors come as single PRs.
+`react-router-dom` 7, failed at `npm ci`). TypeScript majors are ignored in both (#22, #25: Strapi pins 5.9.3 and
+`typescript-eslint` accepts only < 6.1), and `jsdom` majors in `/web` (#24: jsdom 31 needs Node ≥ 22.22.2, and
+`engine-strict` would stop `npm ci` below that — revisit when the minimum Node goes up). Other majors come as single PRs.
 
 Dependabot PRs go through the same **check** and **e2e** jobs as any PR (`deploy.yml`; they need no secrets) and are
 **merged by hand** — never auto-merged. Before merging a `strapi` PR, compare `npm audit --omit=dev` with the list in
