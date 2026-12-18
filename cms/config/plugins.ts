@@ -23,6 +23,12 @@ const deniedTypes = [
   'application/x-mach-binary',
 ];
 
+/**
+ * Largest file the media library accepts (50 MB). Strapi's own default is 1 GB, and Strapi 5.67 warns at start-up when
+ * it differs from the body parser's limit (`formidable.maxFileSize` of `strapi::body` in middlewares.ts): keep the two equal.
+ */
+const UPLOAD_SIZE_LIMIT = 50 * 1024 * 1024;
+
 const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin => ({
   'users-permissions': {
     config: {
@@ -34,6 +40,7 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
   },
   upload: {
     config: {
+      sizeLimit: UPLOAD_SIZE_LIMIT,
       security: {
         allowedTypes: allowedMediaTypes,
         deniedTypes,

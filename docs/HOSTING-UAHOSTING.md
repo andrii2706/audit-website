@@ -86,6 +86,7 @@ Settings → Environments → `production` and `staging` (details: [CI-CD.md](CI
 | Variable `APP_DIR` / `APP_NAME` | `/srv/audit` / `audit` | `/srv/audit-staging` / `audit-staging` |
 | Variable `CMS_PORT` / `WEB_PORT` | `1337` / `3000` | `1338` / `3001` |
 | Variable `SITE_URL` | `https://bp-audit.com.ua` | `https://staging.bp-audit.com.ua` |
+| Variable `CMS_URL` (public check after each deploy) | `https://cms.bp-audit.com.ua` | `https://cms-staging.bp-audit.com.ua` |
 
 Then `rm /root/github-secrets.txt` on the server. Production: enable **Required reviewers** and allow only `main`.
 
@@ -192,7 +193,51 @@ systemctl list-timers | grep certbot
 certbot renew --dry-run
 ```
 
+Telemetry (18.12.2026): setup.sh now writes `STRAPI_TELEMETRY_DISABLED=true` into `shared/cms.env` and
+`NEXT_TELEMETRY_DISABLED=1` into `shared/web.env.local`, but it never rewrites env files that already exist. On a server
+set up earlier, add the lines by hand (as root), then restart:
+
+```bash
+for d in /srv/audit /srv/audit-staging; do
+  [ -d "$d/shared" ] || continue
+  grep -q '^STRAPI_TELEMETRY_DISABLED=' "$d/shared/cms.env" || echo 'STRAPI_TELEMETRY_DISABLED=true' >> "$d/shared/cms.env"
+  grep -q '^NEXT_TELEMETRY_DISABLED=' "$d/shared/web.env.local" || echo 'NEXT_TELEMETRY_DISABLED=1' >> "$d/shared/web.env.local"
+done
+sudo -u deploy -H pm2 restart all
+```
+
+nginx changes of 18.12.2026 (Strapi's `/mcp` closed, `/api/document/` limited to 2/s, staging `X-Robots-Tag: noindex`,
+the optional `ADMIN_ALLOW_IPS`) are in the site template: they reach a server only when its site file is re-rendered,
+i.e. `FORCE_NGINX=1 bash /root/bp-setup/setup.sh` once the file has HTTPS, then the certbot lines below.
+
 Re-running `bash /root/bp-setup/setup.sh` is the simplest way (it keeps secrets and HTTPS site files). It does **not**
 add the `www` → `bp-audit.com.ua` redirect to a production site file that already has HTTPS (the `cms.` certificate
 counts). To add it: `FORCE_NGINX=1 bash /root/bp-setup/setup.sh`, then the `certbot --reinstall` lines of
 [section 1](#1-prepare-the-server--one-command) (the second one only once the main domain has its certificate).
+
+## Admin only from the office (optional)
+
+When the client has a static office IP, the Strapi admin (`/admin`, its login and its API) can be limited to it:
+
+```bash
+ADMIN_ALLOW_IPS=203.0.113.7,198.51.100.0/24 FORCE_NGINX=1 bash /root/bp-setup/setup.sh   # then the certbot lines above
+```
+
+`setup.sh` adds `allow <address>;` for each entry plus `deny all;` to `location /admin` and `location = /admin/login` on
+both CMS hosts; others get 403. Entries must be IPv4/IPv6 addresses or CIDRs (anything else stops the script). Empty (the
+default) = the admin is open to everyone, as before. Remember the variable on every later run of setup.sh that
+re-renders the site file, and that people working from home then need a VPN to the office. Don't use HTTP basic auth
+instead: the admin sends its own `Authorization: Bearer` header, which breaks it.
+
+## Admin password reset (no e-mail)
+
+Strapi has no e-mail provider here, so «Forgot password» in the admin sends nothing. Reset a password on the server
+instead (as root; the command asks for the new password — never put it on the command line or into a file):
+
+```bash
+cd /srv/audit/current/cms && sudo -u deploy -H npx strapi admin:reset-user-password --email <admin e-mail>
+# staging: cd /srv/audit-staging/current/cms && …
+```
+
+It runs as `deploy` (the owner of the release and of `shared/`) in the active release (`current` → `releases/<id>`,
+`scripts/server-deploy.sh`), whose `.env` and `.tmp` point at the live database. No restart needed.

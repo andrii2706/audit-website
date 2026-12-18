@@ -39,6 +39,8 @@ describe('GET /api/document/[id]', () => {
   it('answers 404 for unknown ids, odd ids and non-image files', async () => {
     expect((await call('zzzzzzzzzzzzzz')).status).toBe(404);
     expect((await call('../../etc')).status).toBe(404);
+    // Made-up ids cost no image work: nothing is fetched, so sharp never runs (nginx limits the rest, bp_document).
+    expect(fetchMock).not.toHaveBeenCalled();
     docs.mockResolvedValue([{ documentId: ID, title: 'PDF', kind: 'certificate', image: { url: '/uploads/x.pdf', mime: 'application/pdf' } }]);
     expect((await call(ID)).status).toBe(404);
   });

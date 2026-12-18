@@ -23,6 +23,7 @@
 #   STAGING_USER      login for the staging website       (client)
 #   STAGING_PASSWORD  password for it                     (generated and shown once if empty)
 #   SKIP_STAGING=1    production only
+#   ADMIN_ALLOW_IPS   CMS admin (/admin) only from these addresses, comma-separated IPs/CIDRs (empty = open to all)
 #   FORCE_NGINX=1     re-render the nginx site files even when certbot has added HTTPS to them (drops those blocks)
 #   RENDER_ONLY=<dir> write the nginx and env files into <dir> and exit (used by the tests; changes nothing)
 set -euo pipefail
@@ -35,6 +36,7 @@ STAGING_LEAD_TO="${STAGING_LEAD_TO:-}"
 STAGING_USER="${STAGING_USER:-client}"
 STAGING_PASSWORD="${STAGING_PASSWORD:-}"
 SKIP_STAGING="${SKIP_STAGING:-0}"
+ADMIN_ALLOW_IPS="${ADMIN_ALLOW_IPS:-}"
 FORCE_NGINX="${FORCE_NGINX:-0}"
 RENDER_ONLY="${RENDER_ONLY:-}"
 
@@ -45,15 +47,30 @@ fail() { printf '\n\033[1;31m✖ %s\033[0m\n' "$*" >&2; exit 1; }
 
 secret() { node -e "console.log(require('crypto').randomBytes(24).toString('base64'))" 2>/dev/null || openssl rand -base64 24; }
 
+# ——— nginx lines that let only ADMIN_ALLOW_IPS reach the admin (empty when the variable is empty).
+admin_allow() {
+  [ -n "$ADMIN_ALLOW_IPS" ] || return 0
+  local ip out=""
+  for ip in ${ADMIN_ALLOW_IPS//,/ }; do
+    [[ "$ip" =~ ^[0-9A-Fa-f.:]+(/[0-9]{1,3})?$ ]] || fail "ADMIN_ALLOW_IPS: '$ip' is not an IP address or CIDR"
+    out+="    allow $ip;\\n"
+  done
+  printf '%s' "${out}    deny all;"
+}
+
 # ——— Renders one environment's nginx site from the template.
-# render_site <out-file> <site-hosts> <cms-host> <web-port> <cms-port> <auth: yes|no>
+# render_site <out-file> <site-hosts> <cms-host> <web-port> <cms-port> <staging: yes|no>
 render_site() {
-  local auth=""
+  local auth="" noindex="" admin
   if [ "$6" = yes ]; then
     auth='    auth_basic "Staging";\n    auth_basic_user_file /etc/nginx/.htpasswd-bp-audit;'
+    # Staging must never end up in search results (the production blocks don't get this header).
+    noindex='  add_header X-Robots-Tag "noindex, nofollow" always;'
   fi
+  admin="$(admin_allow)"
   sed -e "s|{{SITE_HOSTS}}|$2|g" -e "s|{{CMS_HOST}}|$3|g" -e "s|{{WEB_PORT}}|$4|g" -e "s|{{CMS_PORT}}|$5|g" \
-      -e "s|{{STAGING_AUTH}}|$auth|g" "$HERE/nginx/site.conf.template" > "$1"
+      -e "s|{{STAGING_AUTH}}|$auth|g" -e "s|{{STAGING_NOINDEX}}|$noindex|g" -e "s|{{ADMIN_ALLOW}}|$admin|g" \
+      "$HERE/nginx/site.conf.template" > "$1"
 }
 
 # ——— The two environments' site files. write_prod_site / write_staging_site <out-file>
@@ -101,6 +118,7 @@ REVALIDATE_SECRET=$rev
 SEED_ON_EMPTY=true
 DATABASE_CLIENT=sqlite
 DATABASE_FILENAME=.tmp/data.db
+STRAPI_TELEMETRY_DISABLED=true
 EOF
   local smtp_host=""
   [ "$8" = yes ] && smtp_host="mail.$DOMAIN"
@@ -121,6 +139,7 @@ SMTP_PASS=
 MAIL_FROM="Бізнес Партнери <$SMTP_USER>"
 LEAD_EMAIL_TO=$7
 LEAD_CONFIRMATION=true
+NEXT_TELEMETRY_DISABLED=1
 EOF
   chmod 600 "$dir/cms.env" "$dir/web.env.local"
   ok "$dir: cms.env + web.env.local created (secrets generated)"

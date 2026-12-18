@@ -20,6 +20,7 @@ export const SECTIONS = {
   career: { path: '/career', label: (d: Dictionary) => d.nav.career },
   contacts: { path: '/contacts', label: (d: Dictionary) => d.nav.contacts },
   request: { path: '/request', label: (d: Dictionary) => d.nav.consultation },
+  privacy: { path: '/privacy', label: (d: Dictionary) => d.footer.privacy },
 } as const;
 
 export type Section = keyof typeof SECTIONS;

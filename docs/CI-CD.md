@@ -200,8 +200,15 @@ ssh-keyscan -H <server-ip>                            # output → SSH_KNOWN_HOS
 | Variable | `APP_NAME` | `audit` |
 | Variable | `CMS_PORT` | `1337` |
 | Variable | `WEB_PORT` | `3000` |
-| Variable | `SITE_URL` | `https://bp-audit.com.ua` (shown as the deployment link) |
+| Variable | `SITE_URL` | `https://bp-audit.com.ua` (shown as the deployment link; checked over HTTPS after the deploy) |
+| Variable | `CMS_URL` | `https://cms.bp-audit.com.ua` (public CMS address; empty = its public check is skipped with a notice) |
 | Variable | `SSH_PORT` | `22` (only if different) |
+
+After the server's own health-check (on 127.0.0.1) the **deploy** job makes a last check from outside, through DNS,
+nginx and the certificate: `SITE_URL/uk` and `CMS_URL/_health`, up to 10 tries 3 s apart. Production must answer 200
+with a `Strict-Transport-Security` header; staging's website may answer 401 (basic auth). A failure turns the job red
+with the status and the response headers (`::error::`); the new release stays live, so fix nginx / the certificate (or
+roll back, [section 5](#5-manual-rollback)).
 
 Recommended for `production`:
 - **Required reviewers.** Every production deploy waits for your click.
@@ -249,13 +256,22 @@ Dependabot PRs go through the same **check** and **e2e** jobs as any PR (`deploy
 **merged by hand** — never auto-merged. Before merging a `strapi` PR, compare `npm audit --omit=dev` with the list in
 SECURITY.md (a newer Strapi has reported *more* advisories before; decline the PR then).
 
-If a Dependabot PR fails at `npm ci` (lockfile out of sync): npm 10.9 crashes while re-resolving these lockfiles
-(`reading 'edgesOut'`, CLAUDE.md → Security), so regenerate the lockfile on the PR branch with npm 11 and push:
+They target `main`, which deploys to **production**: there is no staging server (the client preview is the GitHub Pages
+demo, which is not a test of the server). So merge a Dependabot PR into `main` only after a manual check: green
+**check** + **e2e**, the changelog of anything beyond a patch, and for `cms` a local `npm ci && npm run build && npm run dev`
+on a copy of the database. Once a staging server exists, add `target-branch: staging` to every update in
+`.github/dependabot.yml` instead.
+
+If a Dependabot PR fails at `npm ci` (lockfile out of sync), regenerate the lockfile on the PR branch with **npm 10**
+(what CI uses) and check it with `npm ci`. Only if npm 10 crashes (`reading 'edgesOut'`, CLAUDE.md → Security) use npm
+11, then still run `rm -rf node_modules && npm ci` with npm 10: on 18.12.2026 an npm 11 lockfile was rejected by npm 10
+(«Missing: date-fns@4.4.0») and the npm 10 one worked.
 
 ```bash
 git fetch origin && git checkout dependabot/npm_and_yarn/<branch>
 cd cms            # or web
-npx npm@11.21.2 install && git commit -am "Regenerate lockfile" && git push
+rm -rf node_modules && npm install && rm -rf node_modules && npm ci   # npm 10
+git commit -am "Regenerate lockfile" && git push
 ```
 
 **Weekly audit** (`.github/workflows/audit.yml`, Monday 06:00 UTC, or Actions → *Dependency audit* → *Run workflow*):

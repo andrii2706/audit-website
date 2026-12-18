@@ -117,7 +117,7 @@ All variables are described in the `.env.example` files.
 - [CI/CD](docs/CI-CD.md): GitHub Actions checks every PR, publishes a static **GitHub Pages preview** for the client, and deploys `staging` / `main` to a VPS with automatic rollback
 - [Going live on a UAhosting VPS](docs/HOSTING-UAHOSTING.md): the chosen path, from an empty VPS to the domain switch (`scripts/server/setup.sh`)
 - [Security](docs/SECURITY.md): every protection (site, form, CMS, server, data) and where it lives
-- [Deployment](docs/DEPLOYMENT.md): VPS with PM2 + Nginx, Docker, Postgres, shared hosting, Vercel, checklist
+- [Deployment](docs/DEPLOYMENT.md): how production runs (VPS + SQLite + nginx + PM2 + GitHub Actions), production checklist, alternatives
 - [Content editing](docs/CONTENT-EDITING.md): guide for editors working in the Strapi admin
 - [Troubleshooting](docs/TROUBLESHOOTING.md): common install and runtime errors
 

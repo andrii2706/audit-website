@@ -1,0 +1,5 @@
+/* Footer extras of SiteFooter (imported there; same cascade layer as concept.css). */
+@layer components {
+  /* Privacy policy next to the copyright (only once the CMS has its text): the line's own colour, underlined. */
+  .footer .fine a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+}

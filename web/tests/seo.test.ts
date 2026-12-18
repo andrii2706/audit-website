@@ -46,3 +46,10 @@ describe('alternates and JSON-LD', () => {
     expect(ld.geo).toBeUndefined();
   });
 });
+
+describe('languageAlternates for a page in some languages', () => {
+  it('lists only those and points x-default at one of them', () => {
+    expect(languageAlternates('/privacy', ['en'])).toEqual({ en: expect.stringMatching(/\/en\/privacy$/), 'x-default': expect.stringMatching(/\/en\/privacy$/) });
+    expect(Object.keys(languageAlternates('/privacy', ['uk', 'en']))).toEqual(['uk', 'en', 'x-default']);
+  });
+});
