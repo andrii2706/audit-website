@@ -23,9 +23,19 @@ updates:
     ignore:
       - dependency-name: '@strapi/*'
         update-types: [version-update:semver-major]
+      # Strapi's admin pins these (peer dependencies of @strapi/admin: react 18, react-router-dom 6,
+      # styled-components 6): a major update can't install (PR #14, react-router-dom 7, 18.12.2026).
       - dependency-name: react
         update-types: [version-update:semver-major]
       - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+      - dependency-name: '@types/react'
+        update-types: [version-update:semver-major]
+      - dependency-name: '@types/react-dom'
+        update-types: [version-update:semver-major]
+      - dependency-name: react-router-dom
+        update-types: [version-update:semver-major]
+      - dependency-name: styled-components
         update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
@@ -35,6 +45,11 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     groups:
+      # Vitest, its coverage provider, Vite and the React plugin only install in step (vitest and
+      # @vitest/coverage-v8 pin each other's version, @vitejs/plugin-react pins a Vite major): one PR for all of
+      # them, majors included. Listed first: a dependency goes into the first group that matches.
+      test-tooling:
+        patterns: ['vitest', '@vitest/*', 'vite', '@vitejs/*']
       web-minor-patch:
         patterns: ['*']
         update-types: [minor, patch]

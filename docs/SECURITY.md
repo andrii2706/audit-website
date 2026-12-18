@@ -72,7 +72,8 @@ Checked on 2026-12-18 (dependencies re-audited, Strapi 5.67.0; production build 
   | `cms` | 40 (2 critical, 11 high, 27 moderate) | **29, 0 critical** (13 high, 16 moderate) |
 
   - **Website:** `npm audit fix` within the allowed ranges, lockfile only: `vite` 7.3.8 (critical: dev-server remote
-    code execution; Vitest only — `npm audit fix` wanted `vite` 8, kept on 7.x with a temporary override), `semver`
+    code execution; Vitest only — `npm audit fix` wanted `vite` 8, kept on 7.x with a temporary override; the same day the
+    test tooling moved to Vitest 5 + `vite` 8 on its own branch, still 0 advisories), `semver`
     6.3.2 / 7.8.6, `minimatch` 11.0.18. Next.js stays 16.4.6 (no advisories, latest 16.4 patch).
   - **Strapi 5.61.0 → 5.67.0** (`@strapi/strapi`, `@strapi/database`, `@strapi/plugin-users-permissions`, in step)
     removed: `tar` 7 (≈30 high: symlink escapes and memory exhaustion when extracting archives —
